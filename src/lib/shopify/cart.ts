@@ -119,7 +119,7 @@ export async function getCart(): Promise<CartModel | null> {
     operation: "Cart",
     query: CART_QUERY,
     variables: { id },
-    revalidate: false,
+    noStore: true,
   });
 
   return data.cart ? mapCart(data.cart) : null;
@@ -130,7 +130,7 @@ export async function createCart(lines: CartLineInput[] = []): Promise<CartModel
     operation: "CartCreate",
     query: CART_CREATE_MUTATION,
     variables: { lines },
-    revalidate: false,
+    noStore: true,
   });
 
   const cart = unwrap(data.cartCreate);
@@ -146,7 +146,7 @@ export async function addCartLines(lines: CartLineInput[]): Promise<CartModel> {
     operation: "CartLinesAdd",
     query: CART_LINES_ADD_MUTATION,
     variables: { cartId: id, lines },
-    revalidate: false,
+    noStore: true,
   });
 
   // A stale cookie surfaces as a missing cart; start a fresh one rather
@@ -169,7 +169,7 @@ export async function updateCartLines(
     operation: "CartLinesUpdate",
     query: CART_LINES_UPDATE_MUTATION,
     variables: { cartId: id, lines },
-    revalidate: false,
+    noStore: true,
   });
 
   return unwrap(data.cartLinesUpdate);
@@ -183,7 +183,7 @@ export async function removeCartLines(lineIds: string[]): Promise<CartModel> {
     operation: "CartLinesRemove",
     query: CART_LINES_REMOVE_MUTATION,
     variables: { cartId: id, lineIds },
-    revalidate: false,
+    noStore: true,
   });
 
   return unwrap(data.cartLinesRemove);

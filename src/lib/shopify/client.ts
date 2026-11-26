@@ -23,8 +23,20 @@ export type StorefrontRequest = {
   variables?: Record<string, unknown>;
   /** Next.js cache tags (§22). Omit for uncacheable reads. */
   tags?: string[];
-  /** Seconds. Omit to inherit the route's default. */
-  revalidate?: number | false;
+  /**
+   * Seconds. Omit to inherit the route's default.
+   *
+   * `false` is deliberately not allowed: in Next.js it means "cache
+   * forever", not "don't cache". The cart once used it, and Next served
+   * one visitor's `cartCreate` reply to the next visitor who added the
+   * same coffee — a shared cart with a stale checkout link.
+   */
+  revalidate?: number;
+  /**
+   * Never read from or write to Next's data cache. Required for
+   * anything per-customer: carts and every mutation.
+   */
+  noStore?: boolean;
 };
 
 export async function storefrontRequest<T>({
@@ -33,6 +45,7 @@ export async function storefrontRequest<T>({
   variables,
   tags,
   revalidate,
+  noStore,
 }: StorefrontRequest): Promise<T> {
   const env = getShopifyEnv();
 
@@ -45,10 +58,16 @@ export async function storefrontRequest<T>({
       "X-Shopify-Storefront-Access-Token": env.SHOPIFY_STOREFRONT_ACCESS_TOKEN,
     },
     body: JSON.stringify({ query, variables }),
-    next: {
-      ...(tags ? { tags } : {}),
-      ...(revalidate !== undefined ? { revalidate } : {}),
-    },
+    // `cache` and `next.revalidate` together are a conflict Next ignores
+    // (both dropped), so a no-store request sends neither tags nor TTL.
+    ...(noStore
+      ? { cache: "no-store" as const }
+      : {
+          next: {
+            ...(tags ? { tags } : {}),
+            ...(revalidate !== undefined ? { revalidate } : {}),
+          },
+        }),
   });
 
   if (!response.ok) {
