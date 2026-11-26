@@ -228,3 +228,47 @@ export function getNewsletterEnv(): NewsletterEnv {
 export function hasNewsletter(): boolean {
   return hasShopifyCredentials() && readNewsletter().success;
 }
+
+/**
+ * Seal Subscriptions' merchant API — optional.
+ *
+ * Seal runs Yego's subscriptions and is the source of truth for what a
+ * customer sees and changes in /account (plan.md §112). Without the
+ * token the account pages fall back to Shopify's read-only view and
+ * send changes to Seal's own portal; they never write to Shopify's
+ * contracts directly, which is how Seal and the site drifted apart.
+ *
+ * `SEAL_API_BASE` exists for tests and a local mock; production leaves
+ * it unset. Server-only.
+ */
+const SEAL_DEFAULT_BASE = "https://app.sealsubscriptions.com/shopify/merchant/api";
+
+const sealSchema = z.object({
+  SEAL_API_TOKEN: z.string().min(1),
+  SEAL_API_BASE: z.string().url().default(SEAL_DEFAULT_BASE),
+});
+
+export type SealEnv = z.infer<typeof sealSchema>;
+
+function readSeal() {
+  return sealSchema.safeParse({
+    SEAL_API_TOKEN: blankToUndefined(process.env.SEAL_API_TOKEN),
+    SEAL_API_BASE: blankToUndefined(process.env.SEAL_API_BASE),
+  });
+}
+
+/** Throws when Seal is not configured. */
+export function getSealEnv(): SealEnv {
+  const result = readSeal();
+  if (!result.success) {
+    throw new Error(
+      "Seal is not configured: SEAL_API_TOKEN is missing. Seal Subscriptions → Settings → General Settings → API.",
+    );
+  }
+  return result.data;
+}
+
+/** True when subscription reads and changes can go through Seal. */
+export function hasSeal(): boolean {
+  return readSeal().success;
+}

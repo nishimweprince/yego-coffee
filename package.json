@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "verify:shopify": "vitest run src/lib/shopify/live.integration.test.ts",
+    "seal:smoke": "SEAL_SMOKE=1 vitest run src/lib/seal/live.integration.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
   },
