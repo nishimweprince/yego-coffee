@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faUser } from "@fortawesome/free-solid-svg-icons/faUser";
+import { AccountMenu } from "@/components/layout/account-menu";
 import { CartDrawer } from "@/components/commerce/cart-drawer";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { PrimaryNav } from "@/components/layout/primary-nav";
@@ -43,13 +42,7 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-1">
           <SearchTrigger />
-          <Link
-            href="/account"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center text-foreground transition-colors hover:text-accent"
-            aria-label="Account"
-          >
-            <FontAwesomeIcon icon={faUser} className="h-4 w-4" />
-          </Link>
+          <AccountMenu />
           <CartDrawer />
           <MobileNav />
         </div>

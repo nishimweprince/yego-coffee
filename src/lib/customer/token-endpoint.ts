@@ -83,22 +83,33 @@ export async function refreshTokens(
 }
 
 /**
- * The `nonce` claim of an id token, or null when there is none.
+ * The claims of an id token, or null when it cannot be read.
  *
  * The token arrives straight from Shopify's token endpoint over TLS,
  * on a back-channel request this server made, so its signature is not
- * re-verified here. The nonce check is a second, independent guard
- * that the token belongs to *this* sign-in attempt (OIDC Core §3.1.3.7).
+ * re-verified here. Claims are used for two things only: the nonce
+ * check at sign-in, and showing the customer their own email.
  */
-export function idTokenNonce(idToken: string): string | null {
+export function idTokenClaims(idToken: string): Record<string, unknown> | null {
   const [, payload] = idToken.split(".");
   if (!payload) return null;
   try {
-    const claims = JSON.parse(
+    const claims: unknown = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8"),
-    ) as { nonce?: unknown };
-    return typeof claims.nonce === "string" ? claims.nonce : null;
+    );
+    return claims && typeof claims === "object"
+      ? (claims as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * The `nonce` claim, or null. A second, independent guard that the
+ * token belongs to *this* sign-in attempt (OIDC Core §3.1.3.7).
+ */
+export function idTokenNonce(idToken: string): string | null {
+  const nonce = idTokenClaims(idToken)?.nonce;
+  return typeof nonce === "string" ? nonce : null;
 }

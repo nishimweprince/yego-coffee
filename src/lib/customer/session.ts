@@ -10,6 +10,8 @@ import {
   type CustomerTokens,
 } from "./session-cookies";
 
+import { idTokenClaims } from "./token-endpoint";
+
 export type { CustomerTokens } from "./session-cookies";
 
 /**
@@ -85,6 +87,17 @@ export async function readTokens(): Promise<CustomerTokens | null> {
     idToken: store.get(ID_TOKEN)?.value ?? null,
     expiresAt,
   };
+}
+
+/**
+ * Who is signed in, from the id token's claims — no API call, so the
+ * account shell can say "Signed in as …" on every page for free. Null
+ * when there is no id token or it carries no email.
+ */
+export async function readIdentity(): Promise<{ email: string } | null> {
+  const idToken = (await cookies()).get(ID_TOKEN)?.value;
+  const email = idToken ? idTokenClaims(idToken)?.email : null;
+  return typeof email === "string" && email.includes("@") ? { email } : null;
 }
 
 /**

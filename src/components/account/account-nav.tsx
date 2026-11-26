@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -7,13 +8,16 @@ import { cn } from "@/lib/utils";
 /**
  * Account navigation (plan.md §11, §64).
  *
- * A horizontally scrolling row rather than a sidebar. §64 is explicit
- * that desktop-dashboard conventions do not belong on a phone, and a
- * five-item sidebar on a 375px screen is either a hamburger inside a
- * hamburger or a column that pushes the content off-screen.
+ * A tab bar rather than a sidebar: §64 is explicit that desktop-
+ * dashboard conventions do not belong on a phone. The current tab
+ * carries a 2px ink rule on the bar's own border and a heavier weight,
+ * so it reads at a glance; a colour change alone did not (owner
+ * feedback, 2026-11-26). Tabs are 48px tall, the size of every other
+ * control a thumb aims at (§42).
  *
- * Sign out is a form, not a link: a GET logout can be fired by any
- * image tag on any page (§39).
+ * On a phone the row scrolls sideways; the current tab is scrolled
+ * into view, so /account/profile does not open with its tab off-screen.
+ * `data-lenis-prevent` lets the row scroll natively under Lenis.
  */
 const LINKS = [
   { href: "/account", label: "Overview" },
@@ -23,47 +27,67 @@ const LINKS = [
   { href: "/account/profile", label: "Profile" },
 ];
 
+function isActive(href: string, pathname: string): boolean {
+  return href === "/account"
+    ? pathname === "/account"
+    : pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function AccountNav() {
   const pathname = usePathname();
+  const activeRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [pathname]);
 
   return (
-    <nav aria-label="Account">
-      <div className="flex items-center justify-between gap-stack-md">
-        <ul className="flex gap-6 overflow-x-auto">
-          {LINKS.map((link) => {
-            const active =
-              link.href === "/account"
-                ? pathname === "/account"
-                : pathname.startsWith(link.href);
-
-            return (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "link-sweep whitespace-nowrap text-body-s font-medium transition-colors",
-                    active
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {link.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-
-        <form action="/account/logout" method="post">
-          <button
-            type="submit"
-            className="whitespace-nowrap text-body-s text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            Sign out
-          </button>
-        </form>
-      </div>
+    <nav aria-label="Account" className="border-b border-border">
+      <ul
+        data-lenis-prevent
+        className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none] sm:gap-8"
+      >
+        {LINKS.map((link) => {
+          const active = isActive(link.href, pathname);
+          return (
+            <li key={link.href} className="shrink-0">
+              <Link
+                ref={active ? activeRef : undefined}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-12 items-center whitespace-nowrap border-b-2 text-body-m transition-colors",
+                  active
+                    ? "border-foreground font-semibold text-foreground"
+                    : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+                )}
+              >
+                {link.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
+  );
+}
+
+/**
+ * Sign out is a form, not a link: a GET logout can be fired by any
+ * image tag on any page (§39).
+ */
+export function SignOutButton({ className }: { className?: string }) {
+  return (
+    <form action="/account/logout" method="post">
+      <button
+        type="submit"
+        className={cn(
+          "link-sweep whitespace-nowrap text-body-s font-medium text-foreground",
+          className,
+        )}
+      >
+        Sign out
+      </button>
+    </form>
   );
 }
