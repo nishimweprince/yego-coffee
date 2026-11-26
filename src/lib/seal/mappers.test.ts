@@ -107,8 +107,17 @@ describe("mapSealSubscription", () => {
     expect(mapSealSubscription(sealSubscription(), NOW)!.view.portalUrl).toMatch(/\/a\/subscriptions\/manage\//);
   });
 
-  it("drops a record it cannot link or attribute", () => {
-    expect(mapSealSubscription(sealSubscription({ shopify_graphql_subscription_contract_id: "" }), NOW)).toBeNull();
+  it("keeps a subscription added by hand in Seal, keyed by Seal's id", () => {
+    // "Recurring invoices": billed by invoice, no Shopify contract.
+    const record = mapSealSubscription(
+      sealSubscription({ id: 17882211, shopify_graphql_subscription_contract_id: "" }),
+      NOW,
+    );
+    expect(record?.view.id).toBe("seal-17882211");
+    expect(record?.sealId).toBe(17882211);
+  });
+
+  it("drops a record it cannot attribute to a customer", () => {
     expect(mapSealSubscription(sealSubscription({ customer_id: "" }), NOW)).toBeNull();
   });
 });

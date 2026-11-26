@@ -76,14 +76,20 @@ export const ShopifyIdSchema = z
   .regex(/^gid:\/\/shopify\/[A-Za-z]+\/[A-Za-z0-9_-]+$/, "Invalid id");
 
 /**
- * A subscription contract id — nothing else is forwarded to the
- * contract mutations (§111). A gid of another type is refused here
- * rather than left for Shopify to reject.
+ * A subscription's page key: a Shopify contract gid, or `seal-<id>` for
+ * a Seal subscription with no contract (added by hand, billed by
+ * invoice). Anything else — a gid of another type included — is refused
+ * here. Either form is only ever looked up among the signed-in
+ * customer's own subscriptions.
  */
 export const SubscriptionContractIdSchema = z
   .string()
   .trim()
-  .regex(/^gid:\/\/shopify\/SubscriptionContract\/\d+$/, "Invalid subscription");
+  .regex(/^(?:gid:\/\/shopify\/SubscriptionContract\/\d+|seal-\d+)$/, "Invalid subscription");
+
+export function isContractGid(id: string): boolean {
+  return id.startsWith("gid://shopify/SubscriptionContract/");
+}
 
 /** A delivery to skip or restore: the contract and its cycle index. */
 export const BillingCycleSchema = z.object({

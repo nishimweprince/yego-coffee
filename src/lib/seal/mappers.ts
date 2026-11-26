@@ -33,6 +33,15 @@ export function contractGid(numericId: string): string | null {
   return /^\d+$/.test(numericId) ? `${CONTRACT_GID}${numericId}` : null;
 }
 
+/**
+ * The page key for a Seal subscription with no Shopify contract. A
+ * subscription added by hand in Seal ("Recurring invoices") is billed by
+ * invoice and never gets a contract, but it is still the customer's.
+ */
+export function sealKey(sealId: number): string {
+  return `seal-${sealId}`;
+}
+
 /** "gid://shopify/Customer/123" or "123" → "123"; anything else → null. */
 export function numericCustomerId(id: string): string | null {
   const tail = id.startsWith(CUSTOMER_GID) ? id.slice(CUSTOMER_GID.length) : id;
@@ -87,14 +96,18 @@ function lastAttemptFailed(attempts: ApiSealBillingAttempt[], now: number): bool
   return processed[0]?.status === "error";
 }
 
-/** Null when the record has no usable contract id: it cannot be linked to. */
+/**
+ * Keyed by the Shopify contract gid when there is one, else by Seal's
+ * own id. Null when the record names no customer: without one it cannot
+ * pass the ownership check.
+ */
 export function mapSealSubscription(
   raw: ApiSealSubscription,
   now = Date.now(),
 ): SealRecord | null {
-  const id = contractGid(raw.shopify_graphql_subscription_contract_id ?? "");
   const customerId = numericCustomerId(raw.customer_id ?? "");
-  if (!id || !customerId) return null;
+  if (!customerId || !Number.isSafeInteger(raw.id) || raw.id <= 0) return null;
+  const id = contractGid(raw.shopify_graphql_subscription_contract_id ?? "") ?? sealKey(raw.id);
 
   const contractStatus = status(raw.status);
   const attempts = raw.billing_attempts ?? [];

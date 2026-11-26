@@ -87,7 +87,7 @@ export async function getCustomerSealRecords(now = Date.now()): Promise<SealReco
     );
 }
 
-/** One of the signed-in customer's subscriptions, by contract gid. */
+/** One of the signed-in customer's subscriptions, by contract gid or `seal-<id>` key. */
 export async function getCustomerSealRecord(
   contractGid: string,
   now = Date.now(),

@@ -91,9 +91,16 @@ describe("subscription ids (§111)", () => {
     ).toBe(true);
   });
 
+  it("accepts a Seal key for a subscription with no contract", () => {
+    expect(SubscriptionContractIdSchema.safeParse("seal-17882211").success).toBe(true);
+  });
+
   it.each([
     "gid://shopify/CustomerAddress/123",
     "gid://shopify/SubscriptionContract/abc",
+    "seal-",
+    "seal-12a",
+    "seal-1/../x",
     "123",
     "",
   ])("refuses %s", (value) => {

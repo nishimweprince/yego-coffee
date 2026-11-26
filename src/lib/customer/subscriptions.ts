@@ -3,6 +3,7 @@ import "server-only";
 import { hasSeal } from "@/lib/env";
 import { getCustomerSealRecord, getCustomerSealRecords } from "@/lib/seal/subscriptions";
 import { getSubscription, getSubscriptions } from "./account";
+import { isContractGid } from "./validation";
 import type { SubscriptionContract } from "./types";
 
 /**
@@ -20,7 +21,8 @@ export async function listSubscriptions(): Promise<SubscriptionContract[] | null
   return getSubscriptions();
 }
 
-export async function findSubscription(contractGid: string): Promise<SubscriptionContract | null> {
-  if (hasSeal()) return (await getCustomerSealRecord(contractGid))?.view ?? null;
-  return getSubscription(contractGid);
+export async function findSubscription(id: string): Promise<SubscriptionContract | null> {
+  if (hasSeal()) return (await getCustomerSealRecord(id))?.view ?? null;
+  // A `seal-<id>` key has no Shopify contract to fall back to.
+  return isContractGid(id) ? getSubscription(id) : null;
 }
