@@ -8,7 +8,8 @@ import { photoForLine } from "@/lib/catalog/product-photos";
 import { formatMoney } from "@/lib/formatting/money";
 import { getSubscription } from "@/lib/customer/account";
 import { customerAccountPortalUrl, hasCustomerAccountCredentials } from "@/lib/customer/env";
-import { formatLongDate } from "@/lib/customer/format";
+import { buttonVariants } from "@/components/ui/button";
+import { deliveryTotal, formatLongDate, subscriptionDisplay } from "@/lib/customer/format";
 import { requireCustomerSession } from "@/lib/customer/guard";
 import { SubscriptionContractIdSchema } from "@/lib/customer/validation";
 
@@ -43,7 +44,12 @@ export default async function SubscriptionPage({
   const next = formatLongDate(contract.nextBillingDate);
   const started = formatLongDate(contract.createdAt);
   const portal = customerAccountPortalUrl();
-  const title = lead?.name ?? "Subscription";
+  const display = lead ? subscriptionDisplay(lead) : null;
+  const title = display?.name ?? "Subscription";
+  const ended = contract.status === "CANCELLED" || contract.status === "EXPIRED";
+  const changeable = ["ACTIVE", "PAUSED", "FAILED"].includes(contract.status);
+  const total = ended ? null : deliveryTotal(contract.lines, contract.deliveryPrice);
+  const subtitle = [contract.cadence, display?.detail].filter(Boolean).join(" · ");
 
   return (
     <div>
@@ -73,9 +79,9 @@ export default async function SubscriptionPage({
         <div className="min-w-0">
           <SubscriptionStatusLabel status={contract.status} />
           <h1 className="mt-stack-sm text-h1">{title}</h1>
-          {contract.cadence ? (
+          {subtitle ? (
             <p className="mt-stack-xs text-body-l text-muted-foreground">
-              {contract.cadence}
+              {subtitle}
             </p>
           ) : null}
 
@@ -118,15 +124,19 @@ export default async function SubscriptionPage({
             ) : null}
           </dl>
 
-          <p className="label text-muted-foreground mt-section-sm">In each delivery</p>
+          <p className="label text-muted-foreground mt-section-sm">
+            {ended ? "What it sent" : "In each delivery"}
+          </p>
           <ul className="mt-stack-lg divide-y divide-border border-b border-border">
-            {contract.lines.map((line) => (
+            {contract.lines.map((line) => {
+              const shown = subscriptionDisplay(line);
+              return (
               <li key={line.id} className="flex justify-between gap-stack-md py-stack-sm">
                 <span className="text-body-m">
-                  {line.quantity} × {line.name}
-                  {line.variantTitle ? (
+                  {line.quantity} × {shown.name}
+                  {shown.detail ? (
                     <span className="block text-body-s text-muted-foreground">
-                      {line.variantTitle}
+                      {shown.detail}
                     </span>
                   ) : null}
                 </span>
@@ -136,8 +146,9 @@ export default async function SubscriptionPage({
                   </span>
                 ) : null}
               </li>
-            ))}
-            {contract.deliveryPrice ? (
+              );
+            })}
+            {contract.deliveryPrice && !ended ? (
               <li className="flex justify-between gap-stack-md py-stack-sm text-body-m">
                 <span className="text-muted-foreground">Shipping</span>
                 <span className="tabular-nums">
@@ -147,13 +158,38 @@ export default async function SubscriptionPage({
                 </span>
               </li>
             ) : null}
+            {total ? (
+              <li className="flex justify-between gap-stack-md py-stack-sm text-body-m font-semibold">
+                <span>Each delivery</span>
+                <span className="tabular-nums">{formatMoney(total)}</span>
+              </li>
+            ) : null}
           </ul>
 
-          <div className="mt-section-sm">
-            <SubscriptionControls contract={contract} />
-          </div>
+          {changeable ? (
+            <div className="mt-section-sm">
+              <SubscriptionControls contract={contract} />
+            </div>
+          ) : ended ? (
+            <div className="mt-section-sm">
+              <p className="max-w-prose text-body-m text-muted-foreground">
+                This subscription has ended.
+              </p>
+              <Link
+                href="/subscriptions"
+                className={`mt-stack-md ${buttonVariants({ size: "md" })}`}
+              >
+                Start a new subscription
+              </Link>
+            </div>
+          ) : (
+            <p className="mt-section-sm max-w-prose text-body-m text-muted-foreground">
+              This subscription can&apos;t be changed here. Email us and
+              we&apos;ll sort it out.
+            </p>
+          )}
 
-          {portal && contract.status !== "CANCELLED" && contract.status !== "EXPIRED" ? (
+          {portal && changeable ? (
             <p className="mt-section-sm max-w-prose text-body-s text-muted-foreground">
               To change the coffee, how often it comes, or where it is
               delivered, use{" "}

@@ -15,6 +15,8 @@ export type CustomerProfile = {
   email: string | null;
   phone: string | null;
   displayName: string;
+  /** Shopify's own formatted lines for the default address, or null. */
+  defaultAddress: string[] | null;
 };
 
 export type OrderSummary = {

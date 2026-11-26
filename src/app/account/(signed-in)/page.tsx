@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AccountNotConfigured } from "@/components/account/not-configured";
 import { formatMoney } from "@/lib/formatting/money";
 import { getCustomerOverview, getSubscriptions } from "@/lib/customer/account";
-import { formatLongDate } from "@/lib/customer/format";
+import { formatLongDate, subscriptionDisplay } from "@/lib/customer/format";
 import { hasCustomerAccountCredentials } from "@/lib/customer/env";
 import { requireCustomerSession } from "@/lib/customer/guard";
 
@@ -49,7 +49,7 @@ export default async function AccountPage() {
             <div className="mt-stack-lg">
               <p className="text-h4">{nextDate}</p>
               <p className="mt-stack-xs text-body-m text-muted-foreground">
-                {next.contract.lines.map((l) => l.name).join(", ")}
+                {next.contract.lines.map((l) => subscriptionDisplay(l).name).join(", ")}
                 {next.contract.cadence ? ` · ${next.contract.cadence}` : ""}
               </p>
               <Link
@@ -108,11 +108,24 @@ export default async function AccountPage() {
               <p className="text-muted-foreground">{profile.phone}</p>
             ) : null}
           </div>
+          <address className="mt-stack-md text-body-m not-italic text-muted-foreground">
+            {profile.defaultAddress ? (
+              profile.defaultAddress.map((line) => <span key={line} className="block">{line}</span>)
+            ) : (
+              "No saved address yet."
+            )}
+          </address>
           <Link
             href="/account/profile"
             className="mt-stack-md inline-block label text-accent underline-offset-4 hover:underline"
           >
             Edit profile
+          </Link>
+          <Link
+            href="/account/addresses"
+            className="ml-stack-md mt-stack-md inline-block label text-accent underline-offset-4 hover:underline"
+          >
+            Addresses
           </Link>
         </section>
       </div>

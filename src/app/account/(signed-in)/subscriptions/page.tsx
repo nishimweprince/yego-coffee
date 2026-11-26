@@ -8,7 +8,7 @@ import { photoForLine } from "@/lib/catalog/product-photos";
 import { formatMoney } from "@/lib/formatting/money";
 import { getSubscriptions } from "@/lib/customer/account";
 import { customerAccountPortalUrl, hasCustomerAccountCredentials } from "@/lib/customer/env";
-import { formatLongDate } from "@/lib/customer/format";
+import { deliveryTotal, formatLongDate, subscriptionDisplay } from "@/lib/customer/format";
 import { requireCustomerSession } from "@/lib/customer/guard";
 import type { SubscriptionContract } from "@/lib/customer/types";
 import { cn } from "@/lib/utils";
@@ -129,9 +129,14 @@ function SubscriptionCard({ contract }: { contract: SubscriptionContract }) {
   const nextSkipped = contract.upcoming[0]?.skipped ?? false;
   const href = `/account/subscriptions/${encodeURIComponent(contract.id)}`;
   const live = contract.status === "ACTIVE";
+  const ended = contract.status === "CANCELLED" || contract.status === "EXPIRED";
+  const total = ended ? null : deliveryTotal(contract.lines, contract.deliveryPrice);
+  const leadName = lead ? subscriptionDisplay(lead).name : "subscription";
 
   return (
-    <article className="flex h-full gap-stack-md rounded-tile border border-border p-stack-md sm:p-stack-lg">
+    <article
+      className={`flex h-full gap-stack-md rounded-tile border border-border p-stack-md sm:p-stack-lg ${ended ? "opacity-70" : ""}`}
+    >
       <span className="relative block aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-tile bg-surface-elevated sm:w-24">
         {photo ? (
           <Image
@@ -153,20 +158,24 @@ function SubscriptionCard({ contract }: { contract: SubscriptionContract }) {
         </div>
 
         <ul className="mt-stack-sm space-y-0.5">
-          {contract.lines.map((line) => (
-            <li key={line.id} className="text-body-m">
-              {line.quantity > 1 ? `${line.quantity} × ` : ""}
-              {line.name}
-              {line.variantTitle ? (
-                <span className="text-muted-foreground"> · {line.variantTitle}</span>
-              ) : null}
-            </li>
-          ))}
+          {contract.lines.map((line) => {
+            const shown = subscriptionDisplay(line);
+            return (
+              <li key={line.id} className="text-body-m">
+                {line.quantity > 1 ? `${line.quantity} × ` : ""}
+                {shown.name}
+                {shown.detail ? (
+                  <span className="text-muted-foreground"> · {shown.detail}</span>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
 
-        {lead?.price ? (
+        {total ? (
           <p className="mt-stack-xs text-price tabular-nums">
-            {formatMoney(lead.price)}
+            {formatMoney(total)}
+            <span className="text-body-s text-muted-foreground"> per delivery</span>
           </p>
         ) : null}
 
@@ -186,7 +195,7 @@ function SubscriptionCard({ contract }: { contract: SubscriptionContract }) {
           className="mt-auto inline-block self-start pt-stack-md label text-accent underline-offset-4 hover:underline"
         >
           Manage
-          <span className="sr-only"> {lead?.name ?? "subscription"}</span>
+          <span className="sr-only"> {leadName}</span>
         </Link>
       </div>
     </article>

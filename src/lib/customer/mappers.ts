@@ -48,6 +48,12 @@ function image(value: unknown) {
     : null;
 }
 
+function formattedLines(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const lines = value.filter((line): line is string => typeof line === "string" && line.trim() !== "");
+  return lines.length ? lines : null;
+}
+
 export function mapProfile(raw: unknown): CustomerProfile | null {
   if (!raw || typeof raw !== "object") return null;
   const c = raw as Unknown;
@@ -65,6 +71,7 @@ export function mapProfile(raw: unknown): CustomerProfile | null {
     // §11.2 greets by first name. Falling back to the email rather
     // than to "Welcome back, null".
     displayName: firstName ?? email ?? "there",
+    defaultAddress: formattedLines((c.defaultAddress as Unknown | undefined)?.formatted),
   };
 }
 
