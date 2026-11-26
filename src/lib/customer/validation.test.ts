@@ -100,11 +100,13 @@ describe("subscription ids (§111)", () => {
     expect(SubscriptionContractIdSchema.safeParse(value).success).toBe(false);
   });
 
-  it("requires a whole, non-negative cycle index", () => {
+  it("requires a whole, positive Seal delivery id (§112)", () => {
     const contractId = "gid://shopify/SubscriptionContract/1";
-    expect(BillingCycleSchema.safeParse({ contractId, cycleIndex: 4 }).success).toBe(true);
-    expect(BillingCycleSchema.safeParse({ contractId, cycleIndex: -1 }).success).toBe(false);
-    expect(BillingCycleSchema.safeParse({ contractId, cycleIndex: 1.5 }).success).toBe(false);
-    expect(BillingCycleSchema.safeParse({ contractId, cycleIndex: "4" }).success).toBe(false);
+    expect(BillingCycleSchema.safeParse({ contractId, attemptId: 182868851 }).success).toBe(true);
+    expect(BillingCycleSchema.safeParse({ contractId, attemptId: 0 }).success).toBe(false);
+    expect(BillingCycleSchema.safeParse({ contractId, attemptId: -1 }).success).toBe(false);
+    expect(BillingCycleSchema.safeParse({ contractId, attemptId: 1.5 }).success).toBe(false);
+    expect(BillingCycleSchema.safeParse({ contractId, attemptId: "4" }).success).toBe(false);
+    expect(BillingCycleSchema.safeParse({ contractId, cycleIndex: 4 }).success).toBe(false);
   });
 });

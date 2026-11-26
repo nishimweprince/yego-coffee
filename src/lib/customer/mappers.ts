@@ -211,7 +211,7 @@ export function mapSubscription(raw: unknown): SubscriptionContract {
     .flatMap((c) => {
       const date = str(c.billingAttemptExpectedDate);
       return typeof c.cycleIndex === "number" && date
-        ? [{ cycleIndex: c.cycleIndex, date, skipped: c.skipped === true }]
+        ? [{ attemptId: null, date, skipped: c.skipped === true }]
         : [];
     });
 
@@ -234,6 +234,8 @@ export function mapSubscription(raw: unknown): SubscriptionContract {
     deliveryPrice: money(s.deliveryPrice),
     lastPaymentFailed: str(s.lastPaymentStatus) === "FAILED",
     upcoming,
+    source: "shopify" as const,
+    portalUrl: null,
     // Shopify's activate accepts active, paused or failed contracts;
     // pause and skip only make sense on one that is running.
     can: {

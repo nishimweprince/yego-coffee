@@ -90,10 +90,15 @@ export type SubscriptionLine = {
   image: ShopifyImage | null;
 };
 
-/** One upcoming delivery: Shopify bills and ships it as a cycle. */
+/** One upcoming delivery. */
 export type BillingCycle = {
-  cycleIndex: number;
-  /** When Shopify expects to charge for this delivery. */
+  /**
+   * Seal's billing-attempt id — what skip and restore act on. Null when
+   * the subscription was read from Shopify (Seal not configured), in
+   * which case the delivery is shown but cannot be changed here.
+   */
+  attemptId: number | null;
+  /** When the delivery is expected to be charged. */
   date: string;
   skipped: boolean;
 };
@@ -124,6 +129,13 @@ export type SubscriptionContract = {
   lastPaymentFailed: boolean;
   /** Billed cycles are dropped: only deliveries still ahead. */
   upcoming: BillingCycle[];
+  /**
+   * Where this view came from. Seal is the source of truth (§112);
+   * "shopify" is the read-only fallback when Seal is not configured.
+   */
+  source: "seal" | "shopify";
+  /** Seal's own portal page for this subscription, when known. */
+  portalUrl: string | null;
   /**
    * What Shopify will accept for this status (§111). Derived here so
    * the page never offers a button the API is bound to refuse.

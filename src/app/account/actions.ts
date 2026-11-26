@@ -1,22 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { customerRequest } from "@/lib/customer/client";
-import { confirmsContractChange } from "@/lib/customer/mappers";
 import type { SubscriptionStatus } from "@/lib/customer/types";
 import {
   ADDRESS_CREATE_MUTATION,
   ADDRESS_DELETE_MUTATION,
   ADDRESS_UPDATE_MUTATION,
-  BILLING_CYCLE_SKIP_MUTATION,
-  BILLING_CYCLE_UNSKIP_MUTATION,
   PROFILE_UPDATE_MUTATION,
-  SUBSCRIPTION_ACTIVATE_MUTATION,
-  SUBSCRIPTION_CANCEL_MUTATION,
-  SUBSCRIPTION_PAUSE_MUTATION,
 } from "@/lib/customer/queries";
 import { SIGNED_OUT, type ActionResult } from "@/lib/customer/action-result";
 import { readTokens } from "@/lib/customer/session";
+import { hasSeal } from "@/lib/env";
+import { sealRequest } from "@/lib/seal/client";
+import { getCustomerSealRecord, getSealSubscription } from "@/lib/seal/subscriptions";
 import {
   AddressSchema,
   BillingCycleSchema,
@@ -213,12 +211,21 @@ export async function deleteAddressAction(
 }
 
 /*
- * Subscription changes (§111).
+ * Subscription changes (§111, §112).
  *
- * The same rules as above, plus one: nothing is reported as done until
- * Shopify returns the changed record. A pause that appeared to work and
- * did not is the outcome §104.6 was right to fear, so a payload without
- * the contract (or cycle) is treated as a failure, not a success.
+ * Every change goes through Seal, which runs the subscriptions. Writing
+ * to Shopify's contracts directly is what left Seal and the site
+ * disagreeing, so there is no Shopify fallback: without Seal, the page
+ * sends the customer to Seal's portal instead of offering controls.
+ *
+ * The rules:
+ *   - the browser sends only the contract gid (and a delivery id); the
+ *     Seal record is found server-side through the ownership check in
+ *     `getCustomerSealRecord`, so another customer's id finds nothing;
+ *   - a delivery id must be one of *that* subscription's upcoming ones;
+ *   - nothing is reported as done until a fresh read from Seal shows
+ *     the change. A pause that appeared to work and did not is the
+ *     outcome §104.6 was right to fear.
  */
 
 const SUBSCRIPTION_FAILED: ActionResult = {
@@ -228,140 +235,130 @@ const SUBSCRIPTION_FAILED: ActionResult = {
     "Please try again, or email francois@yegocoffee.com and we'll do it for you.",
 };
 
-type ContractMutation = {
-  operation: string;
-  query: string;
-  key: string;
-  /** The status Shopify must report back before this counts as done. */
-  expect: SubscriptionStatus;
+const NOT_FOUND: ActionResult = {
+  ok: false,
+  message: "That subscription could not be identified.",
 };
 
-const PAUSE: ContractMutation = {
-  operation: "SubscriptionContractPause",
-  query: SUBSCRIPTION_PAUSE_MUTATION,
-  key: "subscriptionContractPause",
-  expect: "PAUSED",
-};
-const RESUME: ContractMutation = {
-  operation: "SubscriptionContractActivate",
-  query: SUBSCRIPTION_ACTIVATE_MUTATION,
-  key: "subscriptionContractActivate",
-  expect: "ACTIVE",
-};
-const CANCEL: ContractMutation = {
-  operation: "SubscriptionContractCancel",
-  query: SUBSCRIPTION_CANCEL_MUTATION,
-  key: "subscriptionContractCancel",
-  expect: "CANCELLED",
+const NOT_HERE: ActionResult = {
+  ok: false,
+  message:
+    "Subscription changes aren't available here right now. " +
+    "Email francois@yegocoffee.com and we'll do it for you.",
 };
 
 function refreshAccount() {
-  // The overview, the list and the detail page all show contract state.
+  // The overview, the list and the detail page all show subscription state.
   revalidatePath("/account", "layout");
 }
 
-async function changeContract(
-  mutation: ContractMutation,
-  contractId: unknown,
-): Promise<ActionResult> {
+type StatusChange = { action: "pause" | "resume" | "cancel"; expect: SubscriptionStatus };
+
+const PAUSE: StatusChange = { action: "pause", expect: "PAUSED" };
+const RESUME: StatusChange = { action: "resume", expect: "ACTIVE" };
+const CANCEL: StatusChange = { action: "cancel", expect: "CANCELLED" };
+
+async function changeStatus(change: StatusChange, contractId: unknown): Promise<ActionResult> {
   if (!(await requireSession())) return SIGNED_OUT;
+  if (!hasSeal()) return NOT_HERE;
 
   const id = SubscriptionContractIdSchema.safeParse(contractId);
-  if (!id.success) {
-    return { ok: false, message: "That subscription could not be identified." };
-  }
+  if (!id.success) return NOT_FOUND;
 
   try {
-    const data = await customerRequest<Record<string, unknown>>({
-      operation: mutation.operation,
-      query: mutation.query,
-      variables: { subscriptionContractId: id.data },
+    const record = await getCustomerSealRecord(id.data);
+    if (!record) return NOT_FOUND;
+
+    await sealRequest({
+      method: "PUT",
+      path: "subscription",
+      body: { id: record.sealId, action: change.action },
     });
-    if (!data) return SIGNED_OUT;
 
-    const userError = userErrorsOf(data, mutation.key);
-    if (userError) return userError;
-
-    if (!confirmsContractChange(data[mutation.key], id.data, mutation.expect)) {
-      console.error(
-        `${mutation.operation}: Shopify did not confirm ${mutation.expect}`,
-        { contractId: id.data, payload: data[mutation.key] },
-      );
+    const after = await getSealSubscription(record.sealId);
+    if (after.status?.toUpperCase() !== change.expect) {
+      console.error(`Seal ${change.action}: status is ${after.status}, expected ${change.expect}`, {
+        sealId: record.sealId,
+      });
       return SUBSCRIPTION_FAILED;
     }
 
     refreshAccount();
     return { ok: true };
   } catch (error) {
+    // A sign-in redirect from an ended session is not a failure.
+    unstable_rethrow(error);
     console.error(error);
     return SUBSCRIPTION_FAILED;
   }
 }
 
-export async function pauseSubscriptionAction(
-  contractId: unknown,
-): Promise<ActionResult> {
-  return changeContract(PAUSE, contractId);
+export async function pauseSubscriptionAction(contractId: unknown): Promise<ActionResult> {
+  return changeStatus(PAUSE, contractId);
 }
 
-export async function resumeSubscriptionAction(
-  contractId: unknown,
-): Promise<ActionResult> {
-  return changeContract(RESUME, contractId);
+export async function resumeSubscriptionAction(contractId: unknown): Promise<ActionResult> {
+  return changeStatus(RESUME, contractId);
 }
 
 /** The page asks for confirmation before calling this (§11.7). */
-export async function cancelSubscriptionAction(
-  contractId: unknown,
-): Promise<ActionResult> {
-  return changeContract(CANCEL, contractId);
+export async function cancelSubscriptionAction(contractId: unknown): Promise<ActionResult> {
+  return changeStatus(CANCEL, contractId);
 }
 
-async function changeCycle(
-  skip: boolean,
-  input: unknown,
-): Promise<ActionResult> {
+async function changeDelivery(skip: boolean, input: unknown): Promise<ActionResult> {
   if (!(await requireSession())) return SIGNED_OUT;
+  if (!hasSeal()) return NOT_HERE;
 
   const parsed = BillingCycleSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, message: "That delivery could not be identified." };
   }
 
-  const key = skip ? "subscriptionBillingCycleSkip" : "subscriptionBillingCycleUnskip";
-
   try {
-    const data = await customerRequest<Record<string, unknown>>({
-      operation: skip ? "SubscriptionBillingCycleSkip" : "SubscriptionBillingCycleUnskip",
-      query: skip ? BILLING_CYCLE_SKIP_MUTATION : BILLING_CYCLE_UNSKIP_MUTATION,
-      variables: {
-        billingCycleInput: {
-          contractId: parsed.data.contractId,
-          selector: { index: parsed.data.cycleIndex },
-        },
+    const record = await getCustomerSealRecord(parsed.data.contractId);
+    if (!record) return NOT_FOUND;
+
+    // Only this subscription's own upcoming deliveries can be changed.
+    const delivery = record.view.upcoming.find((c) => c.attemptId === parsed.data.attemptId);
+    if (!delivery) {
+      return { ok: false, message: "That delivery could not be identified." };
+    }
+
+    await sealRequest({
+      method: "PUT",
+      path: "subscription-billing-attempt",
+      body: {
+        id: parsed.data.attemptId,
+        subscription_id: record.sealId,
+        action: skip ? "skip" : "unskip",
       },
     });
-    if (!data) return SIGNED_OUT;
 
-    const userError = userErrorsOf(data, key);
-    if (userError) return userError;
-
-    const cycle = (data[key] as { billingCycle?: { skipped?: unknown } } | undefined)
-      ?.billingCycle;
-    if (!cycle || cycle.skipped !== skip) return SUBSCRIPTION_FAILED;
+    const after = await getSealSubscription(record.sealId);
+    const attempt = after.billing_attempts?.find((a) => a.id === parsed.data.attemptId);
+    if (!attempt || Boolean(attempt.skipped_on) !== skip) {
+      console.error(`Seal ${skip ? "skip" : "unskip"} was not confirmed`, {
+        sealId: record.sealId,
+        attemptId: parsed.data.attemptId,
+      });
+      return SUBSCRIPTION_FAILED;
+    }
 
     refreshAccount();
     return { ok: true };
   } catch (error) {
+    // A sign-in redirect from an ended session is not a failure.
+    unstable_rethrow(error);
     console.error(error);
     return SUBSCRIPTION_FAILED;
   }
 }
 
 export async function skipDeliveryAction(input: unknown): Promise<ActionResult> {
-  return changeCycle(true, input);
+  return changeDelivery(true, input);
 }
 
 export async function unskipDeliveryAction(input: unknown): Promise<ActionResult> {
-  return changeCycle(false, input);
+  return changeDelivery(false, input);
 }

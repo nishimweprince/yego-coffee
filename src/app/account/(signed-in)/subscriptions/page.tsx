@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { IMAGES } from "@/content/images";
 import { photoForLine } from "@/lib/catalog/product-photos";
 import { formatMoney } from "@/lib/formatting/money";
-import { getSubscriptions } from "@/lib/customer/account";
+import { listSubscriptions } from "@/lib/customer/subscriptions";
 import { customerAccountPortalUrl, hasCustomerAccountCredentials } from "@/lib/customer/env";
 import { deliveryTotal, formatLongDate, subscriptionDisplay } from "@/lib/customer/format";
 import { requireCustomerSession } from "@/lib/customer/guard";
@@ -41,12 +41,19 @@ export default async function SubscriptionsPage() {
   if (!hasCustomerAccountCredentials()) return <AccountNotConfigured />;
   await requireCustomerSession("/account/subscriptions");
 
-  const contracts = await getSubscriptions();
+  const contracts = await listSubscriptions();
   if (contracts === null) return <AccountNotConfigured />;
 
   const sorted = [...contracts].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+  // Ended subscriptions are history, not the customer's subscription:
+  // shown below, folded away, so an old cancelled contract never reads
+  // as the one they have now.
+  const current = sorted.filter((c) => c.status !== "CANCELLED" && c.status !== "EXPIRED");
+  const past = sorted.filter((c) => c.status === "CANCELLED" || c.status === "EXPIRED");
   const active = contracts.filter((c) => c.status === "ACTIVE").length;
-  const portal = customerAccountPortalUrl();
+  // With Seal, each subscription's own page links to its Seal settings;
+  // the account-wide Shopify link is only for the read-only fallback.
+  const portal = contracts.some((c) => c.source === "seal") ? null : customerAccountPortalUrl();
 
   return (
     <div>
@@ -95,13 +102,40 @@ export default async function SubscriptionsPage() {
       ) : (
         <>
           <p className="label text-muted-foreground mt-section-sm">{`${active} active`}</p>
-          <ul className="mt-section-sm grid gap-stack-lg md:grid-cols-2">
-            {sorted.map((contract) => (
-              <li key={contract.id}>
-                <SubscriptionCard contract={contract} />
-              </li>
-            ))}
-          </ul>
+          {current.length > 0 ? (
+            <ul className="mt-section-sm grid gap-stack-lg md:grid-cols-2">
+              {current.map((contract) => (
+                <li key={contract.id}>
+                  <SubscriptionCard contract={contract} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-section-sm max-w-prose text-body-m text-muted-foreground">
+              No current subscription.{" "}
+              <Link href="/subscriptions" className="text-accent underline-offset-4 hover:underline">
+                Start a new one
+              </Link>
+            </p>
+          )}
+
+          {past.length > 0 ? (
+            <details className="group mt-section-sm border-t border-border pt-stack-md">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-body-m font-semibold [&::-webkit-details-marker]:hidden">
+                {`Past subscriptions (${past.length})`}
+                <span aria-hidden className="text-muted-foreground transition-transform group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <ul className="mt-stack-md grid gap-stack-lg md:grid-cols-2">
+                {past.map((contract) => (
+                  <li key={contract.id}>
+                    <SubscriptionCard contract={contract} />
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
 
           {portal ? (
             <p className="mt-section-sm max-w-prose text-body-s text-muted-foreground">

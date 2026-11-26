@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { AccountNotConfigured } from "@/components/account/not-configured";
 import { formatMoney } from "@/lib/formatting/money";
-import { getCustomerOverview, getSubscriptions } from "@/lib/customer/account";
+import { getCustomerOverview } from "@/lib/customer/account";
+import { listSubscriptions } from "@/lib/customer/subscriptions";
 import { formatLongDate, subscriptionDisplay } from "@/lib/customer/format";
 import { hasCustomerAccountCredentials } from "@/lib/customer/env";
 import { requireCustomerSession } from "@/lib/customer/guard";
@@ -19,7 +20,7 @@ export default async function AccountPage() {
 
   const [overview, contracts] = await Promise.all([
     getCustomerOverview(),
-    getSubscriptions(),
+    listSubscriptions(),
   ]);
   if (!overview) return <AccountNotConfigured />;
 

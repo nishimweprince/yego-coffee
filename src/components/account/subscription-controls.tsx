@@ -85,11 +85,8 @@ export function SubscriptionControls({
           <ul className="mt-stack-md divide-y divide-border border-y border-border">
             {contract.upcoming.map((cycle) => {
               const date = formatShortDate(cycle.date) ?? "Date to be confirmed";
-              const key = `cycle-${cycle.cycleIndex}`;
-              const input = {
-                contractId: contract.id,
-                cycleIndex: cycle.cycleIndex,
-              };
+              const key = `delivery-${cycle.attemptId ?? cycle.date}`;
+              const attemptId = cycle.attemptId;
 
               return (
                 <li
@@ -106,14 +103,14 @@ export function SubscriptionControls({
                       </span>
                     ) : null}
                   </span>
-                  {cycle.skipped ? (
+                  {attemptId === null ? null : cycle.skipped ? (
                     <Button
                       variant="ghost"
                       size="sm"
                       disabled={pending}
                       onClick={() =>
                         run(key, `The delivery on ${date} is back on.`, () =>
-                          unskipDeliveryAction(input),
+                          unskipDeliveryAction({ contractId: contract.id, attemptId }),
                         )
                       }
                     >
@@ -126,7 +123,7 @@ export function SubscriptionControls({
                       disabled={pending}
                       onClick={() =>
                         run(key, `Skipped. Nothing will be sent or charged on ${date}.`, () =>
-                          skipDeliveryAction(input),
+                          skipDeliveryAction({ contractId: contract.id, attemptId }),
                         )
                       }
                     >

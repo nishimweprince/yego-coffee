@@ -6,7 +6,7 @@ import { SubscriptionControls } from "@/components/account/subscription-controls
 import { SubscriptionStatusLabel } from "@/components/account/subscription-status";
 import { photoForLine } from "@/lib/catalog/product-photos";
 import { formatMoney } from "@/lib/formatting/money";
-import { getSubscription } from "@/lib/customer/account";
+import { findSubscription } from "@/lib/customer/subscriptions";
 import { customerAccountPortalUrl, hasCustomerAccountCredentials } from "@/lib/customer/env";
 import { buttonVariants } from "@/components/ui/button";
 import { deliveryTotal, formatLongDate, subscriptionDisplay } from "@/lib/customer/format";
@@ -36,18 +36,24 @@ export default async function SubscriptionPage({
   const id = SubscriptionContractIdSchema.safeParse(decodeURIComponent(raw));
   if (!id.success) notFound();
 
-  const contract = await getSubscription(id.data);
+  const contract = await findSubscription(id.data);
   if (!contract) notFound();
 
   const [lead] = contract.lines;
   const photo = lead ? photoForLine(lead.name, lead.image) : null;
   const next = formatLongDate(contract.nextBillingDate);
   const started = formatLongDate(contract.createdAt);
-  const portal = customerAccountPortalUrl();
+  // Seal's own page for this subscription first; Shopify's account root
+  // only when Seal is not configured and gave no link.
+  const portal = contract.portalUrl ?? customerAccountPortalUrl();
+  const portalLabel = contract.portalUrl ? "your subscription settings" : "your Shopify account";
   const display = lead ? subscriptionDisplay(lead) : null;
   const title = display?.name ?? "Subscription";
   const ended = contract.status === "CANCELLED" || contract.status === "EXPIRED";
-  const changeable = ["ACTIVE", "PAUSED", "FAILED"].includes(contract.status);
+  const live = ["ACTIVE", "PAUSED", "FAILED"].includes(contract.status);
+  // Changes are made here only through Seal (§112); a Shopify-only view
+  // is read-only and points to Seal's portal instead.
+  const changeable = live && contract.source === "seal";
   const total = ended ? null : deliveryTotal(contract.lines, contract.deliveryPrice);
   const subtitle = [contract.cadence, display?.detail].filter(Boolean).join(" · ");
 
@@ -182,14 +188,14 @@ export default async function SubscriptionPage({
                 Start a new subscription
               </Link>
             </div>
-          ) : (
+          ) : live && portal ? null : (
             <p className="mt-section-sm max-w-prose text-body-m text-muted-foreground">
               This subscription can&apos;t be changed here. Email us and
               we&apos;ll sort it out.
             </p>
           )}
 
-          {portal && changeable ? (
+          {portal && live ? (
             <p className="mt-section-sm max-w-prose text-body-s text-muted-foreground">
               To change the coffee, how often it comes, or where it is
               delivered, use{" "}
@@ -197,7 +203,7 @@ export default async function SubscriptionPage({
                 href={portal}
                 className="text-accent underline-offset-4 hover:underline"
               >
-                your Shopify account
+                {portalLabel}
               </a>
               .
             </p>

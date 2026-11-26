@@ -88,5 +88,6 @@ export const SubscriptionContractIdSchema = z
 /** A delivery to skip or restore: the contract and its cycle index. */
 export const BillingCycleSchema = z.object({
   contractId: SubscriptionContractIdSchema,
-  cycleIndex: z.number().int().min(0).max(10_000),
+  /** Seal's billing-attempt id for the delivery (§112). */
+  attemptId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });

@@ -216,8 +216,8 @@ describe("mapSubscription — management (§111)", () => {
       },
     });
     expect(contract.upcoming).toEqual([
-      { cycleIndex: 4, date: "2026-12-01T00:00:00Z", skipped: true },
-      { cycleIndex: 5, date: "2027-01-01T00:00:00Z", skipped: false },
+      { attemptId: null, date: "2026-12-01T00:00:00Z", skipped: true },
+      { attemptId: null, date: "2027-01-01T00:00:00Z", skipped: false },
     ]);
   });
 
