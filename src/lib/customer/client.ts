@@ -1,8 +1,9 @@
 import "server-only";
 
 import { getCustomerEnv } from "./env";
-import { refreshTokens, CustomerAuthError } from "./auth";
-import { readTokens, saveTokens } from "./session";
+import { CustomerAuthError } from "./auth";
+import { accessTokenUsable } from "./session-cookies";
+import { readTokens } from "./session";
 
 /**
  * The authenticated Customer Account API transport (plan.md §11.1,
@@ -34,28 +35,20 @@ export class CustomerApiError extends Error {
 }
 
 /**
- * A valid access token, refreshing it if it has expired.
+ * The access token, or null when there is none that can be used.
  *
- * Returns null when there is no session at all, which callers must
- * treat as "not signed in" rather than as an error — an expired
- * session is an ordinary state, not a failure.
+ * Refreshing is the proxy's job (`src/proxy.ts`): it runs before every
+ * /account page and Server Action and, unlike a Server Component, can
+ * write the new cookies. So by the time this runs, a refreshable
+ * session already has a fresh token. Null means the session is over,
+ * which callers treat as "sign in", not as an error.
  */
 async function currentAccessToken(): Promise<string | null> {
   const tokens = await readTokens();
   if (!tokens) return null;
-
-  const stillValid = tokens.accessToken && tokens.expiresAt > Date.now();
-  if (stillValid) return tokens.accessToken;
-
-  try {
-    const refreshed = await refreshTokens(tokens.refreshToken);
-    await saveTokens(refreshed);
-    return refreshed.accessToken;
-  } catch {
-    // A refresh token Shopify no longer honours means the session is
-    // over. The caller sends them to sign in again.
-    return null;
-  }
+  return accessTokenUsable(tokens.accessToken, tokens.expiresAt)
+    ? tokens.accessToken
+    : null;
 }
 
 export async function customerRequest<T>({

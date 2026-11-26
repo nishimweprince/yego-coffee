@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { exchangeCodeForTokens } from "@/lib/customer/auth";
 import { safeEqual } from "@/lib/customer/pkce";
+import { idTokenNonce } from "@/lib/customer/token-endpoint";
 import { sanitiseReturnTo } from "@/lib/customer/return-to";
 import {
   clearHandshake,
@@ -18,7 +19,8 @@ import {
  *   2. no code                           → stop
  *   3. state missing or mismatched       → stop (CSRF)
  *   4. verifier missing                  → stop (replayed callback)
- *   5. exchange, then clear the handshake so it cannot be reused
+ *   5. exchange; an id token whose nonce is not this attempt's → stop
+ *   6. clear the handshake so it cannot be reused
  *
  * Every failure lands on the same page with the same message. A
  * callback that explains *which* check failed is a callback that helps
@@ -43,7 +45,7 @@ export async function GET(request: NextRequest) {
 
   const code = params.get("code");
   const returnedState = params.get("state");
-  const { verifier, state, returnTo } = await readHandshake();
+  const { verifier, state, nonce, returnTo } = await readHandshake();
 
   if (
     !code ||
@@ -58,6 +60,15 @@ export async function GET(request: NextRequest) {
 
   try {
     const tokens = await exchangeCodeForTokens({ code, codeVerifier: verifier });
+    // `openid` is requested, so Shopify should send an id token; when it
+    // does, its nonce must be the one this browser started with.
+    if (tokens.idToken) {
+      const returnedNonce = idTokenNonce(tokens.idToken);
+      if (!nonce || !returnedNonce || !safeEqual(returnedNonce, nonce)) {
+        await clearHandshake();
+        return failed(request);
+      }
+    }
     await saveTokens(tokens);
   } catch {
     await clearHandshake();

@@ -1,6 +1,16 @@
 import "server-only";
 
 import { cookies, headers } from "next/headers";
+import {
+  ACCESS_TOKEN,
+  EXPIRES_AT,
+  ID_TOKEN,
+  REFRESH_TOKEN,
+  sessionCookieWrites,
+  type CustomerTokens,
+} from "./session-cookies";
+
+export type { CustomerTokens } from "./session-cookies";
 
 /**
  * The customer session (plan.md §11.1, §39, §63).
@@ -16,17 +26,12 @@ import { cookies, headers } from "next/headers";
  * separately rather than as one blob.
  */
 
-const ACCESS_TOKEN = "yego_customer_at";
-const REFRESH_TOKEN = "yego_customer_rt";
-const ID_TOKEN = "yego_customer_it";
-const EXPIRES_AT = "yego_customer_exp";
 /** Short-lived, and only alive during the authorization round trip. */
 const VERIFIER = "yego_oauth_verifier";
 const STATE = "yego_oauth_state";
 const NONCE = "yego_oauth_nonce";
 const RETURN_TO = "yego_oauth_return_to";
 
-const REFRESH_MAX_AGE = 60 * 60 * 24 * 30;
 const HANDSHAKE_MAX_AGE = 60 * 10;
 
 /**
@@ -54,36 +59,13 @@ async function baseOptions() {
   };
 }
 
-export type CustomerTokens = {
-  accessToken: string;
-  refreshToken: string;
-  idToken: string | null;
-  /** Epoch milliseconds. */
-  expiresAt: number;
-};
-
 export async function saveTokens(tokens: CustomerTokens): Promise<void> {
   const store = await cookies();
-  const options = await baseOptions();
-
-  // The access token's cookie expires with the token itself, so a
-  // stale one is never presented as if it were usable.
-  const accessMaxAge = Math.max(
-    0,
-    Math.floor((tokens.expiresAt - Date.now()) / 1000),
-  );
-
-  store.set(ACCESS_TOKEN, tokens.accessToken, { ...options, maxAge: accessMaxAge });
-  store.set(REFRESH_TOKEN, tokens.refreshToken, {
-    ...options,
-    maxAge: REFRESH_MAX_AGE,
-  });
-  store.set(EXPIRES_AT, String(tokens.expiresAt), {
-    ...options,
-    maxAge: REFRESH_MAX_AGE,
-  });
-  if (tokens.idToken) {
-    store.set(ID_TOKEN, tokens.idToken, { ...options, maxAge: REFRESH_MAX_AGE });
+  for (const { name, value, options } of sessionCookieWrites(
+    tokens,
+    await isSecureRequest(),
+  )) {
+    store.set(name, value, options);
   }
 }
 

@@ -1,7 +1,12 @@
 import "server-only";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { sanitiseReturnTo } from "./return-to";
 import { readTokens } from "./session";
+
+/** Set by `src/proxy.ts` on every /account request. */
+const PATHNAME_HEADER = "x-yego-pathname";
 
 /**
  * The account auth boundary (plan.md §11.1, §63).
@@ -23,4 +28,17 @@ export async function requireCustomerSession(returnTo: string): Promise<void> {
   if (!tokens) {
     redirect(`/account/login?returnTo=${encodeURIComponent(returnTo)}`);
   }
+}
+
+/**
+ * The session ended mid-visit: the access token expired and could not
+ * be refreshed, or Shopify rejected it. Send the customer to sign in
+ * and back to the page they were on — never render "Accounts aren't
+ * available yet", which is the copy for an unconfigured store.
+ */
+export async function signInAgain(): Promise<never> {
+  const path = (await headers()).get(PATHNAME_HEADER);
+  redirect(
+    `/account/login?returnTo=${encodeURIComponent(sanitiseReturnTo(path))}`,
+  );
 }

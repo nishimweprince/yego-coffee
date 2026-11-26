@@ -1,6 +1,7 @@
 import "server-only";
 
 import { customerRequest } from "./client";
+import { signInAgain } from "./guard";
 import {
   mapAddress,
   mapOrderDetail,
@@ -27,8 +28,10 @@ import type {
 /**
  * Authenticated reads (plan.md §11).
  *
- * Every function returns null when there is no session, which callers
- * treat as "sign in", not as an error.
+ * A read that finds no usable session redirects to sign in (and back
+ * to the same page) rather than returning null, so null from these
+ * functions means only "Shopify has no such record" — a detail page can
+ * 404 without mistaking an expired session for a missing order.
  *
  * **Ownership.** No function here takes a customer id. The Customer
  * Account API scopes every response to the token's own customer, so
@@ -41,15 +44,23 @@ import type {
 
 type Unknown = Record<string, unknown>;
 
+/** `customerRequest`, with "no session" turned into a sign-in redirect. */
+async function read(
+  request: Parameters<typeof customerRequest>[0],
+): Promise<Unknown> {
+  const data = await customerRequest<Unknown>(request);
+  return data ?? signInAgain();
+}
+
 export async function getCustomerOverview(): Promise<{
   profile: CustomerProfile;
   recentOrders: OrderSummary[];
 } | null> {
-  const data = await customerRequest<Unknown>({
+  const data = await read({
     operation: "CustomerOverview",
     query: CUSTOMER_QUERY,
   });
-  if (!data?.customer) return null;
+  if (!data.customer) return null;
 
   const customer = data.customer as Unknown;
   const profile = mapProfile(customer);
@@ -70,12 +81,12 @@ export async function getOrders(
   first = 20,
   after: string | null = null,
 ): Promise<OrdersPage | null> {
-  const data = await customerRequest<Unknown>({
+  const data = await read({
     operation: "CustomerOrders",
     query: ORDERS_QUERY,
     variables: { first, after },
   });
-  if (!data?.customer) return null;
+  if (!data.customer) return null;
 
   const connection = ((data.customer as Unknown).orders ?? {}) as Unknown;
   const pageInfo = (connection.pageInfo ?? {}) as Unknown;
@@ -88,20 +99,20 @@ export async function getOrders(
 }
 
 export async function getOrder(id: string): Promise<OrderDetail | null> {
-  const data = await customerRequest<Unknown>({
+  const data = await read({
     operation: "CustomerOrder",
     query: ORDER_QUERY,
     variables: { id },
   });
-  return data?.order ? mapOrderDetail(data.order) : null;
+  return data.order ? mapOrderDetail(data.order) : null;
 }
 
 export async function getAddresses(): Promise<CustomerAddress[] | null> {
-  const data = await customerRequest<Unknown>({
+  const data = await read({
     operation: "CustomerAddresses",
     query: ADDRESSES_QUERY,
   });
-  if (!data?.customer) return null;
+  if (!data.customer) return null;
 
   const customer = data.customer as Unknown;
   const defaultId =
@@ -118,12 +129,12 @@ export async function getAddresses(): Promise<CustomerAddress[] | null> {
 export async function getSubscriptions(
   first = 20,
 ): Promise<SubscriptionContract[] | null> {
-  const data = await customerRequest<Unknown>({
+  const data = await read({
     operation: "CustomerSubscriptions",
     query: SUBSCRIPTIONS_QUERY,
     variables: { first },
   });
-  if (!data?.customer) return null;
+  if (!data.customer) return null;
 
   const nodes =
     (((data.customer as Unknown).subscriptionContracts as Unknown)?.nodes ??
@@ -138,11 +149,11 @@ export async function getSubscriptions(
 export async function getSubscription(
   id: string,
 ): Promise<SubscriptionContract | null> {
-  const data = await customerRequest<Unknown>({
+  const data = await read({
     operation: "CustomerSubscription",
     query: SUBSCRIPTION_QUERY,
     variables: { id },
   });
-  const contract = (data?.customer as Unknown | undefined)?.subscriptionContract;
+  const contract = (data.customer as Unknown | undefined)?.subscriptionContract;
   return contract ? mapSubscription(contract) : null;
 }
