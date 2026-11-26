@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUser } from "@fortawesome/free-solid-svg-icons/faUser";
 import { SignOutButton } from "@/components/account/account-nav";
+import { cn } from "@/lib/utils";
 
 /**
  * The header's account control.
@@ -25,6 +26,11 @@ const LINKS = [
   { href: "/account/orders", label: "Orders" },
   { href: "/account/subscriptions", label: "Subscriptions" },
 ];
+
+/** A menu row. `bg-muted` is the hovered-row fill; `surface-elevated`
+ *  is pure white and vanished against the near-white panel. */
+const ROW =
+  "flex min-h-11 items-center rounded-field px-stack-sm text-body-m hover:bg-muted focus-visible:bg-muted";
 
 const ICON_BUTTON =
   "relative inline-flex min-h-11 min-w-11 items-center justify-center text-foreground transition-colors hover:text-accent";
@@ -100,10 +106,14 @@ export function AccountMenu() {
       </button>
 
       {open ? (
+        // `data-surface="mist"`: over the hero the floating chrome turns
+        // every token paper-on-transparent; the panel carries its own
+        // surface so it stays a solid paper card with ink type.
         <div
           ref={panelRef}
           id={panelId}
-          className="motion-drop-in absolute right-0 top-full z-50 mt-2 w-56 rounded-tile border border-border bg-background p-stack-sm"
+          data-surface="mist"
+          className="motion-drop-in absolute right-0 top-full z-50 mt-2 w-56 rounded-tile border border-border bg-background p-stack-sm text-foreground"
         >
           <p className="px-stack-sm pb-stack-xs text-body-s text-muted-foreground">
             Signed in
@@ -114,15 +124,15 @@ export function AccountMenu() {
                 <Link
                   href={link.href}
                   onClick={() => close(false)}
-                  className="flex min-h-11 items-center rounded-field px-stack-sm text-body-m hover:bg-surface-elevated"
+                  className={ROW}
                 >
                   {link.label}
                 </Link>
               </li>
             ))}
           </ul>
-          <div className="mt-stack-xs border-t border-border px-stack-sm pt-stack-sm">
-            <SignOutButton />
+          <div className="mt-stack-xs border-t border-border pt-stack-xs">
+            <SignOutButton sweep={false} className={cn(ROW, "w-full text-left font-normal")} />
           </div>
         </div>
       ) : null}

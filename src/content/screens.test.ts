@@ -119,6 +119,8 @@ describe("screens — one ground, one recipe (§105)", () => {
     "src/components/layout/announcement-bar.tsx",
     "src/components/layout/site-footer.tsx",
     "src/components/layout/mobile-nav.tsx",
+    // Opens from the header, which goes paper-on-transparent over the hero.
+    "src/components/layout/account-menu.tsx",
     "src/components/home/hero.tsx",
     "src/components/commerce/cart-drawer.tsx",
     "src/components/search/search-panel.tsx",

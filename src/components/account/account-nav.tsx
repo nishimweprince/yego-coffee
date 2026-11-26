@@ -76,13 +76,21 @@ export function AccountNav() {
  * Sign out is a form, not a link: a GET logout can be fired by any
  * image tag on any page (§39).
  */
-export function SignOutButton({ className }: { className?: string }) {
+export function SignOutButton({
+  className,
+  sweep = true,
+}: {
+  className?: string;
+  /** The underline sweep; off for a full-width menu row, which has a fill. */
+  sweep?: boolean;
+}) {
   return (
     <form action="/account/logout" method="post">
       <button
         type="submit"
         className={cn(
-          "link-sweep whitespace-nowrap text-body-s font-medium text-foreground",
+          sweep && "link-sweep",
+          "whitespace-nowrap text-body-s font-medium text-foreground",
           className,
         )}
       >
