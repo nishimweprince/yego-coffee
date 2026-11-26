@@ -7179,3 +7179,16 @@ Every field and mutation follows shopify.dev (API 2026-07/10). None has been exe
 2. `/account/subscriptions`: confirm contracts appear for a known subscriber. If the list is empty, Seal may own contracts this API cannot see. Fall back to the portal link and record it here.
 3. On a test contract: skip → restore → pause → resume → cancel. Check each in Seal's admin.
 4. Confirm that `upcomingBillingCycles` returns future cycles (the skip list depends on it).
+
+# 112. Seal is the source of truth for subscriptions (2026-11-26, owner request)
+
+Supersedes §111.3's "controls call Shopify's contract mutations directly".
+
+- **Why:** a subscription open in Seal showed as Cancelled on the site. Seal runs the subscriptions and keeps its own record; Shopify's contract status can disagree with it, and changes written straight to Shopify were not reliably picked up by Seal.
+- **Reads:** `src/lib/customer/subscriptions.ts` → `src/lib/seal/subscriptions.ts`. Seal's list is searched by the signed-in email, each candidate is read in full, and only records whose `customer_id` equals the session's Shopify customer id are kept. Records map into the same `SubscriptionContract` view model, keyed by the Shopify contract gid, so page URLs did not change.
+- **Writes:** pause/resume/cancel via `PUT /subscription`, skip/restore via `PUT /subscription-billing-attempt` with Seal's attempt id. Each is confirmed by re-reading Seal. No Shopify fallback for writes.
+- **Live facts (2026-11-26):** contract and customer ids only on `GET /subscription?id=`, as numeric strings; prices as strings; an upcoming attempt has `status: ""`; intervals in use: 1/2 month, 1/2/6 week, 60 day.
+- **History:** ended subscriptions sit under "Past subscriptions", so an old cancelled contract never reads as the current one.
+- **Tests:** mocked Seal in `src/test/seal-fixtures.ts`; `pnpm seal:smoke` checks live shapes, read-only.
+- **Still to verify live:** one pass of pause → resume → skip → restore → cancel on a test subscription paid with the owners' card, checked against Seal's admin.
+

@@ -49,6 +49,8 @@ pnpm dev                       # http://localhost:3000
 | `SHOPIFY_STOREFRONT_ACCESS_TOKEN` | Catalogue, cart | The **public** Storefront token from Headless. Never prefix it `NEXT_PUBLIC_`. |
 | `SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID` | Sign-in, `/account` | Headless → Customer Account API |
 | `SHOPIFY_CUSTOMER_ACCOUNT_URL` | Sign-in, `/account` | `https://shopify.com/55913808064/account`. Every sign-in and API address is derived from the number in it. |
+| `SEAL_API_TOKEN` | Subscriptions in the account area | Seal → Settings → General Settings → API |
+| `SEAL_API_SECRET` | Not used yet | Will verify Seal webhooks |
 | `SHOPIFY_WEBHOOK_SECRET` | Instant catalogue updates | Verifies Shopify's webhook signature |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `NEXT_PUBLIC_POSTHOG_*` | Analytics | Optional. If absent, that provider is off. |
 
@@ -183,6 +185,21 @@ hands the customer over and never sees payment details.
   from a "Subscription type:" paragraph the owners wrote in each
   product description, with the handle as a fallback. Change the
   grouping logic in that file instead.
+- **Seal is the source of truth in the account area** (plan §112).
+  `/account/subscriptions` reads status, deliveries and prices from
+  Seal's merchant API (`src/lib/seal/`), and pause, resume, skip,
+  restore and cancel are made through Seal. Shopify's contract status
+  can disagree with Seal, so it is not shown when Seal is configured.
+  - **Ownership:** Seal is searched by the signed-in email, then each
+    record's `customer_id` must equal the customer id Shopify returns
+    for the session. Nothing from the browser is trusted.
+  - **Without `SEAL_API_TOKEN`** the pages show Shopify's contracts
+    read-only and link to Seal's portal. They never write to Shopify's
+    contracts directly: that is how Seal and the site drifted apart.
+  - **Tests** run against a mocked Seal (`src/test/seal-fixtures.ts`)
+    and never touch real subscriptions. `pnpm seal:smoke` is a
+    read-only check that live Seal still returns the fields those
+    fixtures rely on; it prints key names only, never customer data.
 
 ### Customer accounts
 
