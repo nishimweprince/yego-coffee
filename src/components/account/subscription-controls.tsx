@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionMessage } from "@/components/account/action-message";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -231,7 +232,7 @@ export function SubscriptionControls({
             : "sr-only"
         }
       >
-        {result?.message ?? ""}
+        {result ? <ActionMessage message={result.message} /> : null}
       </p>
     </div>
   );

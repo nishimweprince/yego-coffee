@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionMessage } from "@/components/account/action-message";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -150,7 +151,7 @@ export function AddressForm({
           Cancel
         </button>
         <span aria-live="polite" className="text-body-s text-destructive">
-          {message}
+          <ActionMessage message={message} />
         </span>
       </div>
     </form>

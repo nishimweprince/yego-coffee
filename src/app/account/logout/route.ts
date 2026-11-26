@@ -25,18 +25,35 @@ import { clearSession, readTokens } from "@/lib/customer/session";
  */
 const SEE_OTHER = 303;
 
+/**
+ * Read once by `FlashNotice` on the next page, which says "You're
+ * signed out." It cannot travel in the URL: Shopify returns the
+ * customer to the registered Logout URI, which is the bare site root.
+ * Not httpOnly, so the notice can read and clear it; it holds no data.
+ */
+export const FLASH_COOKIE = "yego_flash";
+
+function withFlash(response: NextResponse): NextResponse {
+  response.cookies.set(FLASH_COOKIE, "signed-out", {
+    path: "/",
+    maxAge: 60,
+    sameSite: "lax",
+    secure: env.NEXT_PUBLIC_SITE_URL.startsWith("https:"),
+  });
+  return response;
+}
+
 export async function POST() {
   const tokens = await readTokens();
   await clearSession();
 
   if (!hasCustomerAccountCredentials() || !tokens?.idToken) {
-    return NextResponse.redirect(
-      new URL("/", env.NEXT_PUBLIC_SITE_URL),
-      SEE_OTHER,
+    return withFlash(
+      NextResponse.redirect(new URL("/", env.NEXT_PUBLIC_SITE_URL), SEE_OTHER),
     );
   }
 
-  return NextResponse.redirect(logoutUrl(tokens.idToken), SEE_OTHER);
+  return withFlash(NextResponse.redirect(logoutUrl(tokens.idToken), SEE_OTHER));
 }
 
 /** A GET lands somewhere sensible rather than 405-ing a real person. */

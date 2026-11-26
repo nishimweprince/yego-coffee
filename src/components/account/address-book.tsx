@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionMessage } from "@/components/account/action-message";
 import { useState, useTransition } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { AddressForm } from "./address-form";
@@ -124,7 +125,7 @@ export function AddressBook({ addresses }: { addresses: CustomerAddress[] }) {
 
       {error ? (
         <p role="alert" className="mt-stack-md text-body-s text-destructive">
-          {error}
+          <ActionMessage message={error} />
         </p>
       ) : null}
 

@@ -20,11 +20,10 @@ import { saveHandshake } from "@/lib/customer/session";
  */
 export async function GET(request: NextRequest) {
   if (!hasCustomerAccountCredentials()) {
-    // A clear 503 rather than a redirect into a broken flow.
-    return NextResponse.json(
-      { error: "Customer accounts are not configured. See plan.md §100.5." },
-      { status: 503 },
-    );
+    // Not a redirect into a broken flow, and not raw JSON for a person
+    // to read: /account explains, in words, that accounts aren't set up
+    // yet and how to manage orders meanwhile (§104).
+    return NextResponse.redirect(new URL("/account", request.nextUrl.origin));
   }
 
   const returnTo = sanitiseReturnTo(

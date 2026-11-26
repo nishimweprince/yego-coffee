@@ -15,6 +15,7 @@ import {
   SUBSCRIPTION_CANCEL_MUTATION,
   SUBSCRIPTION_PAUSE_MUTATION,
 } from "@/lib/customer/queries";
+import { SIGNED_OUT, type ActionResult } from "@/lib/customer/action-result";
 import { readTokens } from "@/lib/customer/session";
 import {
   AddressSchema,
@@ -44,14 +45,7 @@ import {
  *   clear success/error states   returned, not thrown
  */
 
-export type ActionResult =
-  | { ok: true }
-  | { ok: false; message: string; fieldErrors?: Record<string, string> };
-
-const SIGNED_OUT: ActionResult = {
-  ok: false,
-  message: "Your session has expired. Please sign in again.",
-};
+export type { ActionResult } from "@/lib/customer/action-result";
 
 async function requireSession(): Promise<boolean> {
   return (await readTokens()) !== null;

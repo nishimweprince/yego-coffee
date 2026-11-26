@@ -62,6 +62,9 @@ describe("POST /account/logout", () => {
     expect(location.searchParams.get("post_logout_redirect_uri")).toBe(
       "https://yego.example/",
     );
+    // The next page says "You're signed out." — the flash cannot ride
+    // in the URL, because Shopify returns to the bare registered root.
+    expect(response.cookies.get("yego_flash")?.value).toBe("signed-out");
   });
 
   it("goes home with a 303 when there is no Shopify session to end", async () => {
@@ -71,5 +74,6 @@ describe("POST /account/logout", () => {
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe("https://yego.example/");
     expect(clear).toHaveBeenCalledOnce();
+    expect(response.cookies.get("yego_flash")?.value).toBe("signed-out");
   });
 });

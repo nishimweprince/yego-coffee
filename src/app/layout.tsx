@@ -6,6 +6,7 @@ import "./globals.css";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { FlashNotice } from "@/components/layout/flash-notice";
 import { IMAGES } from "@/content/images";
 import { ChromeScroll } from "@/components/layout/chrome-scroll";
 import { SmoothScroll } from "@/components/layout/smooth-scroll";
@@ -96,6 +97,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SmoothScroll />
         {children}
         <SiteFooter />
+        <FlashNotice />
         <AnalyticsRoot
           gaMeasurementId={analytics.NEXT_PUBLIC_GA_MEASUREMENT_ID}
         />

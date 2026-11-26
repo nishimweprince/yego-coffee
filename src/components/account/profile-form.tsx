@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionMessage } from "@/components/account/action-message";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -107,7 +108,9 @@ export function ProfileForm({ profile }: { profile: CustomerProfile }) {
             <span className="text-accent">Saved.</span>
           ) : null}
           {status === "error" && message ? (
-            <span className="text-destructive">{message}</span>
+            <span className="text-destructive">
+              <ActionMessage message={message} />
+            </span>
           ) : null}
         </span>
       </div>
