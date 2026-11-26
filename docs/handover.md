@@ -266,6 +266,15 @@ set in the Vercel project.
   3. the webhook address
 - **What a wrong site address breaks:** sign-in ("redirect_uri
   mismatch"), plus canonical links, the sitemap and share previews.
+- **Shopify's primary domain is `store.yegocoffee.com`, never `www`.**
+  Shopify builds every checkout link on its primary domain. When that
+  was `www.yegocoffee.com` (which points at Vercel), every checkout
+  link landed on this app and 404'd. `www` and the bare domain belong
+  to Vercel and must not be listed in Shopify → Settings → Domains.
+  If Shopify's domain page suggests pointing `www` back at
+  `shops.myshopify.com`, ignore it: that would replace this site with
+  the Shopify theme. DNS (Squarespace): `store` is a CNAME to
+  `shops.myshopify.com`.
 
 ## 8. Testing
 

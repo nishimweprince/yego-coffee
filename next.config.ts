@@ -55,7 +55,8 @@ const nextConfig: NextConfig = {
       // limits exfiltration, and it needs no nonce to be strict.
       "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com",
       // Checkout is a top-level navigation to Shopify (§2.3).
-      "form-action 'self' https://yegocoffee.com https://*.myshopify.com",
+      // store.yegocoffee.com is Shopify's primary domain; www is this app.
+      "form-action 'self' https://store.yegocoffee.com https://*.myshopify.com",
       "frame-ancestors 'none'",
       "frame-src 'none'",
       "base-uri 'self'",
