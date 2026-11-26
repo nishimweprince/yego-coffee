@@ -2,10 +2,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * Signing out (plan.md §11.1). The regression this guards: the route
- * redirected with 307, so the browser re-POSTed to Shopify's logout
- * endpoint (or to `/`, which answers 405) and the customer was never
- * signed out at Shopify.
+ * Signing out (plan.md §11.1). The regressions this guards:
+ *
+ * - The route redirected with 307, so the browser re-POSTed to `/`
+ *   (405) or to Shopify's logout endpoint.
+ * - The route 303'd to Shopify, which put Shopify's redirect chain under
+ *   CSP `form-action`; a blocked hop left the customer on /account with
+ *   their session already cleared. Shopify is now reached by a meta
+ *   refresh from a page, not by a redirect.
  */
 
 vi.mock("server-only", () => ({}));
@@ -41,7 +45,7 @@ describe("POST /account/logout", () => {
     clear.mockReset();
   });
 
-  it("ends Shopify's session with a GET-following 303", async () => {
+  it("hands off to Shopify's logout with a page, outside form-action", async () => {
     tokens.mockResolvedValue({
       accessToken: "a",
       refreshToken: "r",
@@ -50,10 +54,20 @@ describe("POST /account/logout", () => {
     });
 
     const response = await POST();
-    expect(response.status).toBe(303);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("content-type")).toContain("text/html");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
     expect(clear).toHaveBeenCalledOnce();
 
-    const location = new URL(response.headers.get("location")!);
+    const body = await response.text();
+    const refresh = /<meta http-equiv="refresh" content="0;url=([^"]+)">/.exec(body);
+    expect(refresh).not.toBeNull();
+    const href = refresh![1].replace(/&amp;/g, "&");
+    expect(body).toContain(`<a href="${refresh![1]}">`);
+
+    const location = new URL(href);
     expect(location.origin + location.pathname).toBe(
       "https://shopify.com/authentication/1/logout",
     );

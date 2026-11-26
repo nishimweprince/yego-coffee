@@ -17,11 +17,19 @@ import { clearSession, readTokens } from "@/lib/customer/session";
  * POST only: a GET logout can be triggered by any image tag on any
  * page (§39, CSRF).
  *
- * The redirects are **303 See Other**, never NextResponse's default
- * 307. A 307 tells the browser to repeat the *same POST* at the new
- * address, so signing out POSTed to Shopify's logout endpoint (which
- * expects a GET navigation) or to `/` (405). 303 turns the follow-up
- * into a GET, which is what a form post that ends in a redirect needs.
+ * ## Handing off to Shopify with a page, not a redirect
+ *
+ * CSP `form-action` governs *every* redirect that follows a form
+ * submission, not just the first. A 303 to Shopify's logout put
+ * Shopify's whole redirect chain under it, and any hop to a host not on
+ * the list was silently blocked: the customer stayed on /account with
+ * their cookies already cleared, and only a refresh sent them to sign
+ * in. So the POST answers with a tiny page whose meta refresh navigates
+ * to Shopify. That is an ordinary navigation, outside `form-action`,
+ * and needs no script.
+ *
+ * Redirects are **303 See Other**, never NextResponse's default 307: a
+ * 307 repeats the POST at the new address, and `/` answers that 405.
  */
 const SEE_OTHER = 303;
 
@@ -43,6 +51,41 @@ function withFlash(response: NextResponse): NextResponse {
   return response;
 }
 
+function escapeAttribute(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function handOff(url: string): NextResponse {
+  const href = escapeAttribute(url);
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=${href}">
+<title>Signing you out</title>
+</head>
+<body>
+<p>Signing you out… <a href="${href}">Continue</a></p>
+</body>
+</html>`;
+
+  return new NextResponse(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      // The id token rides in the URL; it must not leak as a Referer.
+      "Referrer-Policy": "no-referrer",
+    },
+  });
+}
+
 export async function POST() {
   const tokens = await readTokens();
   await clearSession();
@@ -53,7 +96,7 @@ export async function POST() {
     );
   }
 
-  return withFlash(NextResponse.redirect(logoutUrl(tokens.idToken), SEE_OTHER));
+  return withFlash(handOff(logoutUrl(tokens.idToken)));
 }
 
 /** A GET lands somewhere sensible rather than 405-ing a real person. */

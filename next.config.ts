@@ -56,11 +56,9 @@ const nextConfig: NextConfig = {
       "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com",
       // Checkout is a top-level navigation to Shopify (§2.3).
       // store.yegocoffee.com is Shopify's primary domain; www is this app.
-      // shopify.com: Sign out posts to /account/logout, which 303s to
-      // Shopify's customer-account logout. Browsers apply form-action to
-      // redirects after a form submit, so without it the redirect is
-      // silently blocked and Sign out appears to do nothing.
-      "form-action 'self' https://shopify.com https://store.yegocoffee.com https://*.myshopify.com",
+      // Sign out does not need shopify.com here: /account/logout reaches
+      // Shopify by a meta refresh, which form-action does not govern.
+      "form-action 'self' https://store.yegocoffee.com https://*.myshopify.com",
       "frame-ancestors 'none'",
       "frame-src 'none'",
       "base-uri 'self'",
