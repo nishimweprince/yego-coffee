@@ -18,6 +18,7 @@ import type { BrandImage } from "./images";
  * 5 lb Bag is shown with a Medium label because Medium and Dark are
  * the roasts it is sold in.
  *
+ * The first frame in each set keeps the bag face legible at shelf size.
  * These lead each product's gallery and tile; Shopify's own
  * photographs follow (owner decision, §111). `withBrandPhotos` in
  * `src/lib/catalog/product-photos.ts` applies them — never hard-code a
@@ -59,13 +60,13 @@ export const PRODUCT_PHOTOS: Record<CoffeeKey, readonly BrandImage[]> = {
   ],
   dark: [
     {
-      src: "/brand/products/dark-plant.jpg",
-      alt: "A bag of Yego Dark Roast beside a leafy plant",
+      src: "/brand/products/dark-plant-side.jpg",
+      alt: "Yego Dark Roast bag and its reflection, leaves in the foreground",
       ...PORTRAIT,
     },
     {
-      src: "/brand/products/dark-plant-side.jpg",
-      alt: "Yego Dark Roast bag and its reflection, leaves in the foreground",
+      src: "/brand/products/dark-plant.jpg",
+      alt: "A bag of Yego Dark Roast beside a leafy plant",
       ...PORTRAIT,
     },
     {
@@ -86,13 +87,13 @@ export const PRODUCT_PHOTOS: Record<CoffeeKey, readonly BrandImage[]> = {
   ],
   light: [
     {
-      src: "/brand/products/light-plant.jpg",
-      alt: "A bag of Yego Gatare Anaerobic Process beside a leafy plant",
+      src: "/brand/products/light-plant-close.jpg",
+      alt: "Yego Gatare Anaerobic Process bag and its reflection, leaves beside it",
       ...PORTRAIT,
     },
     {
-      src: "/brand/products/light-plant-close.jpg",
-      alt: "Yego Gatare Anaerobic Process bag and its reflection, leaves beside it",
+      src: "/brand/products/light-plant.jpg",
+      alt: "A bag of Yego Gatare Anaerobic Process beside a leafy plant",
       ...PORTRAIT,
     },
     {

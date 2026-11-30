@@ -7192,3 +7192,13 @@ Supersedes §111.3's "controls call Shopify's contract mutations directly".
 - **Tests:** mocked Seal in `src/test/seal-fixtures.ts`; `pnpm seal:smoke` checks live shapes, read-only.
 - **Still to verify live:** one pass of pause → resume → skip → restore → cancel on a test subscription paid with the owners' card, checked against Seal's admin.
 
+
+# 113. Homepage and coffee shelf refinement (2026-11-30)
+
+Updates §108's homepage sequence, catalogue tile proportions, and use of scroll reveals.
+
+- Put the coffee shelf immediately after the hero and fold the separate statement into its introduction. Keep the shipping answer beside the shelf. Bring the filters and first row closer to the title on shop category pages.
+- Use 3:4 product tiles to match the studio portraits, with the clearest bag faces leading each studio set.
+- Give the founders' portrait the largest editorial slot below the hero. Introduce the founders by name and link to the full About text. Give the café a compact address and directions section.
+- Show Regular and Roaster's Choice as compact, photo-free homepage choices, with Shopify-derived starting prices, links to the corresponding shelves, and the cancellation answer nearby. Keep the full chooser on the subscriptions page.
+- Display homepage copy, page headings, and the standard product shelf in place. The hero, panel transitions, and scroll reveals on other features continue to use the existing motion system.

@@ -75,7 +75,7 @@ export default async function ShopPage({
               hasMerch ? "mt-section-md justify-between" : "mt-stack-lg justify-center",
             )}
           >
-            {hasMerch ? <h2 data-reveal className="text-h3">Coffee</h2> : null}
+            {hasMerch ? <h2 className="text-h3">Coffee</h2> : null}
             <div className="flex flex-wrap items-center gap-stack-md">
               <RoastFilter options={roasts} selected={selected} />
               {/* A count that never changes is noise. It appears when a
@@ -108,7 +108,7 @@ export default async function ShopPage({
 
       {merch && merch.products.length > 0 ? (
         <Section aria-labelledby="merch-heading" className="pt-0">
-            <h2 id="merch-heading" data-reveal className="text-h3">
+            <h2 id="merch-heading" className="text-h3">
               Merch
             </h2>
             <div className={hasMerch ? "mt-15" : "mt-stack-lg"}>

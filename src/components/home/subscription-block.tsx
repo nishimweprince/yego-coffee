@@ -1,19 +1,17 @@
 import Link from "next/link";
-import { SubscriptionChooser } from "@/components/commerce/subscription-chooser";
+import { buttonVariants } from "@/components/ui/button";
+import { Section } from "@/components/ui/section";
 import { YegoLine } from "@/components/ui/yego-line";
 import { HOME } from "@/content/home";
-import type { Reassurance } from "@/lib/content/reassurance";
+import { lowestPrice } from "@/lib/catalog/plans";
 import type { SubscriptionShelves } from "@/lib/catalog/shelves";
+import {
+  SUBSCRIPTION_TYPE_ANCHORS,
+  SUBSCRIPTION_TYPE_LABELS,
+} from "@/lib/catalog/subscription-type";
+import type { Reassurance } from "@/lib/content/reassurance";
+import { formatMoneyCompact } from "@/lib/formatting/money";
 
-/**
- * The subscriptions offer — the page's closing section (§108, §110).
- *
- * Heading and link, then the same two-card chooser /subscriptions
- * opens with, so a visitor makes the one decision that matters here —
- * a coffee they choose, or one the roasters choose — and lands on that
- * shelf. Every plan, price and cadence on it is Shopify's. The
- * cancellation terms below are the store's own.
- */
 export function SubscriptionBlock({
   shelves,
   cancellation,
@@ -21,53 +19,47 @@ export function SubscriptionBlock({
   shelves: SubscriptionShelves;
   cancellation: Reassurance | null;
 }) {
-  if (shelves.regular.length + shelves.roastersChoice.length === 0) {
-    return null;
-  }
+  const choices = ([
+    { type: "regular", plans: shelves.regular },
+    { type: "roasters-choice", plans: shelves.roastersChoice },
+  ] as const).filter(({ plans }) => plans.length > 0);
+
+  if (choices.length === 0) return null;
 
   return (
-    <section
-      aria-labelledby="subscription-heading"
-      className="px-page-x py-section-sm"
-    >
-      <div className="mx-auto max-w-page">
-        <div className="flex flex-wrap items-baseline justify-between gap-stack-md">
-          <h2 id="subscription-heading" data-reveal className="text-h3">
-            {HOME.subscription.heading}
-          </h2>
-          <Link
-            href={HOME.subscription.cta.href}
-            className="text-body-m font-bold text-accent underline underline-offset-4 hover:text-foreground"
-          >
-            {HOME.subscription.cta.label}
-          </Link>
-        </div>
-        <p
-          data-reveal
-          className="mt-stack-sm max-w-[52ch] text-lede text-muted-foreground"
-        >
-          {HOME.subscription.lede}
-        </p>
+    <Section aria-labelledby="subscription-heading" space="sm">
+      <h2 id="subscription-heading" className="text-h2">
+        {HOME.subscription.heading}
+      </h2>
 
-        <SubscriptionChooser
-          hrefBase="/subscriptions"
-          className="mt-15"
-          options={[
-            {
-              type: "regular",
-              text: shelves.typeText.regular,
-              plans: shelves.regular,
-            },
-            {
-              type: "roasters-choice",
-              text: shelves.typeText["roasters-choice"],
-              plans: shelves.roastersChoice,
-            },
-          ]}
-        />
-
-        <YegoLine reassurance={cancellation} className="mt-section-sm" />
+      <div className="mt-stack-md grid gap-stack-lg md:grid-cols-2">
+        {choices.map(({ type, plans }) => {
+          const from = lowestPrice(plans);
+          return (
+            <div key={type} className="flex flex-col items-start border-t border-border pt-stack-md">
+              <h3 className="text-h3">{SUBSCRIPTION_TYPE_LABELS[type]}</h3>
+              <p className="mt-stack-sm text-body-m text-muted-foreground">
+                {HOME.subscription.choices[type]}
+              </p>
+              {from ? (
+                <p className="mt-stack-sm text-body-s font-bold">
+                  From {formatMoneyCompact(from)} a delivery
+                </p>
+              ) : null}
+              <div className="mt-auto pt-stack-md">
+                <Link
+                  href={`/subscriptions#${SUBSCRIPTION_TYPE_ANCHORS[type]}`}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  {type === "regular" ? "Choose your coffee" : "See Roaster’s Choice"}
+                </Link>
+              </div>
+            </div>
+          );
+        })}
       </div>
-    </section>
+
+      <YegoLine reassurance={cancellation} className="mt-stack-lg" />
+    </Section>
   );
 }

@@ -2,7 +2,6 @@ import { CafeBlock } from "@/components/home/cafe-block";
 import { Hero } from "@/components/home/hero";
 import { HomeAbout } from "@/components/home/home-about";
 import { HomeLineup } from "@/components/home/home-lineup";
-import { HomeStatement } from "@/components/home/home-statement";
 import { SubscriptionBlock } from "@/components/home/subscription-block";
 import { COLLECTION_HANDLES } from "@/lib/catalog/collections";
 import { getSubscriptionShelves } from "@/lib/catalog/shelves";
@@ -10,20 +9,8 @@ import { getReassurances } from "@/lib/content/reassurance";
 import { hasShopifyCredentials } from "@/lib/env";
 import { getCollection } from "@/lib/shopify/storefront";
 
-/**
- * The homepage — Hero, statement, the coffees, about, the café,
- * subscriptions, in that order (§108).
- *
- * A full screen of photographs, then a shop's rhythm on a near-white
- * ground: one centred line, the shelf, two mirrored feature rows and
- * the recurring offer. Sections are told apart by whitespace and,
- * once, the contour rule.
- *
- * Everything commercial on this page is read from Shopify at render
- * time: no price, title or availability is duplicated into content.
- * The two reassurances are excerpts of the store's own policy
- * documents, so shipping cost and cancellation terms reach a visitor
- * beside the prices and the plans rather than only on /policies.
+/** The homepage pairs Yego's roastery photographs with the Shopify coffee
+ * shelf, the family's story, café directions, and subscription choices.
  */
 export default async function HomePage() {
   if (!hasShopifyCredentials()) {
@@ -32,7 +19,6 @@ export default async function HomePage() {
     return (
       <main data-hero="slides">
         <Hero />
-        <HomeStatement />
         <HomeAbout />
         <CafeBlock />
       </main>
@@ -48,8 +34,6 @@ export default async function HomePage() {
   return (
     <main data-hero="slides">
       <Hero />
-
-      <HomeStatement />
 
       <HomeLineup
         products={coffee?.products ?? []}

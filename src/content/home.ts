@@ -25,7 +25,6 @@
  * says the brand has no customers.
  */
 
-import { ABOUT } from "@/content/about";
 import { IMAGES, type BrandImage } from "@/content/images";
 
 export type HeroSlide = {
@@ -66,35 +65,25 @@ export const HOME = {
     ] satisfies HeroSlide[],
   },
 
-  /** The live store's About copy, verbatim (see content/about.ts).
-   * The homepage carries the first paragraph only; the second is on
-   * /about, one click away. Whole paragraphs, never trimmed words. */
   about: {
-    heading: ABOUT.heading,
-    paragraphs: [ABOUT.paragraphs[0]],
-    cta: { label: "More about us", href: "/about" },
-  },
-
-  /** The line under the hero: what the shop sells, in plain words,
-   * and the way in. Facts only — Rwandan coffee, the Somerville
-   * roastery, whole bean or ground, shipping within the United States. */
-  statement: {
-    headline: "Rwandan coffee, roasted in Somerville.",
-    lede: "Whole bean or ground, shipped fresh across the United States.",
-    cta: { label: "Shop coffee", href: "/shop" },
+    heading: "Meet Fatuma and Francois",
+    lede: "Fatuma and Francois Tuyishime roast every bag at their family roastery in Somerville. Coffee has been part of the Tuyishime family for over four decades.",
+    cta: { label: "Read our story", href: "/about" },
   },
 
   lineup: {
     heading: "Our coffee",
-    cta: { label: "Shop all coffee", href: "/shop/coffee" },
+    lede: "Rwandan coffee roasted in Somerville. Available whole bean or ground.",
+    cta: { label: "Shop coffee", href: "/shop/coffee" },
   },
 
   cafe: {
-    heading: "Come have one with us.",
+    heading: "Visit our Somerville café",
   },
 
   subscription: {
     heading: "Coffee subscriptions",
+    lede: "Pick your coffee, or let us pick for you. Freshly roasted in Somerville and managed from your account.",
     /** How a Roaster's Choice box works: the customer chooses the bags,
      * the grind and the schedule; the roasting team chooses the coffee
      * (§109). Shown under that shelf only — a Regular subscriber picks
@@ -104,10 +93,9 @@ export const HOME = {
       "Choose whole bean or ground, and how often",
       "We pick the coffee, roast it, and send it",
     ],
-    /** True of both kinds (§110): the customer picks the coffee or
-     * the roasters do. Cadences are not named here — they come from
-     * Shopify, on the chooser and under each shelf. */
-    lede: "Pick your coffee, or let us pick for you. Freshly roasted in Somerville and managed from your account.",
-    cta: { label: "Start a subscription", href: "/subscriptions" },
+    choices: {
+      regular: "You choose the coffee.",
+      "roasters-choice": "Yego chooses the coffee.",
+    },
   },
 } as const;

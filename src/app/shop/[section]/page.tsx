@@ -63,7 +63,7 @@ export default async function ShopSectionPage({
           breadcrumb={[{ href: "/shop", label: "Shop" }]}
         />
 
-        <div className="mt-section-md flex flex-wrap items-center justify-between gap-stack-md">
+        <div className="mt-stack-lg flex flex-wrap items-center justify-between gap-stack-md">
           <RoastFilter options={roasts} selected={selected} />
           <p className="label text-muted-foreground">
             {`${visible.length} of ${collection.products.length}`}
@@ -81,9 +81,7 @@ export default async function ShopSectionPage({
             </Link>
           </div>
         ) : (
-          <div className="mt-15">
-            <ProductGrid products={visible} priorityCount={4} />
-          </div>
+          <ProductGrid products={visible} priorityCount={4} className="mt-stack-lg" />
         )}
       </Section>
     </main>

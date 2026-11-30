@@ -9,15 +9,12 @@ const root = process.cwd();
 const read = (rel: string) => readFileSync(join(root, rel), "utf8");
 
 describe("design refresh — homepage structure", () => {
-  it("adds HOME.about with the live store's About copy and a story CTA", () => {
-    // Verbatim from yegocoffee.com/pages/about-us — never rewritten.
-    expect(HOME.about.heading).toBe("About Yego Coffee");
-    expect(HOME.about.paragraphs).toEqual([ABOUT.paragraphs[0]]);
-    expect(HOME.about.paragraphs[0]).toMatch(/^Yego Coffee is a family owned company based in Somerville/);
-    expect(HOME.about.paragraphs[0]).toContain("genocide against the Tutsi");
-    expect(ABOUT.paragraphs[1]).toMatch(/^Coffee business has been part of Tuyishime's family for over four decades\./);
-    expect(HOME.about.cta.label).toBe("More about us");
+  it("introduces the founders and links to the owners’ full story", () => {
+    expect(HOME.about.heading).toBe("Meet Fatuma and Francois");
+    expect(HOME.about.lede).toContain("Fatuma and Francois Tuyishime");
     expect(HOME.about.cta.href).toBe("/about");
+    expect(ABOUT.paragraphs[0]).toContain("genocide against the Tutsi");
+    expect(ABOUT.paragraphs[1]).toMatch(/^Coffee business has been part of Tuyishime's family for over four decades\./);
   });
 
   it("keeps primary navigation to four items, without the quiz or Contact", () => {
@@ -47,11 +44,10 @@ describe("design refresh — homepage structure", () => {
     ]);
   });
 
-  it("renders the hero, statement, lineup, about, café and subscriptions in order", () => {
+  it("renders the hero, lineup, about, café and subscriptions in order", () => {
     const page = read("src/app/page.tsx");
     const order = [
       "<Hero",
-      "<HomeStatement",
       "<HomeLineup",
       "<HomeAbout",
       "<CafeBlock",
@@ -65,6 +61,7 @@ describe("design refresh — homepage structure", () => {
       return index;
     });
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(page).not.toContain("HomeStatement");
     expect(page).not.toContain("BrandStatement");
     // Removed at the client's request (§108).
     expect(page).not.toContain("DiscoveryCards");
@@ -100,7 +97,6 @@ describe("design refresh — homepage structure", () => {
 describe("design refresh — the quiet page", () => {
   const SECTION_FILES: Array<[marker: string, file: string]> = [
     ["<Hero", "src/components/home/hero.tsx"],
-    ["<HomeStatement", "src/components/home/home-statement.tsx"],
     ["<HomeLineup", "src/components/home/home-lineup.tsx"],
     ["<HomeAbout", "src/components/home/home-about.tsx"],
     ["<CafeBlock", "src/components/home/cafe-block.tsx"],
@@ -148,7 +144,9 @@ describe("design refresh — the quiet page", () => {
         (slide) => slide.cta.href === "/subscriptions#choose",
       ),
     ).toBe(true);
-    expect(HOME.subscription.cta.href).toBe("/subscriptions");
+    expect(read("src/components/home/subscription-block.tsx")).toContain(
+      "/subscriptions#\${SUBSCRIPTION_TYPE_ANCHORS[type]}",
+    );
   });
 });
 

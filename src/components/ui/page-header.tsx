@@ -69,8 +69,6 @@ export function PageHeader({
 
       <h1
         id={id}
-        data-reveal
-        style={{ "--reveal-order": 1 } as React.CSSProperties}
         className={cn(
           size === "display" && "max-w-[20ch] text-display-l",
           size === "h1" && "text-h1",
@@ -83,8 +81,6 @@ export function PageHeader({
 
       {lede ? (
         <p
-          data-reveal
-          style={{ "--reveal-order": 2 } as React.CSSProperties}
           className={cn(
             "mt-4 max-w-[60ch] text-lede text-muted-foreground",
             align === "center" && "mx-auto",

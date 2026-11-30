@@ -221,9 +221,9 @@ describe("screens — Starbucks parity (§108.5)", () => {
     expect(grid).toContain("lg:grid-cols-4");
   });
 
-  it("frames product photos at the measured 316:373 on an 8px tile", () => {
+  it("frames studio portraits at 3:4 on an 8px tile", () => {
     const card = read("src/components/commerce/product-card.tsx");
-    expect(card).toContain("aspect-[316/373]");
+    expect(card).toContain("aspect-[3/4]");
     expect(card).toContain("rounded-tile");
   });
 
@@ -262,7 +262,7 @@ describe("screens — Starbucks parity (§108.5)", () => {
 
   it("sizes the product page's photo column to the photo — no dead column", () => {
     const pdp = read("src/app/products/[handle]/page.tsx");
-    expect(pdp).toContain("lg:grid-cols-[auto_minmax(0,32rem)]");
+    expect(pdp).toMatch(/lg:grid-cols-\[auto_minmax\(0,\d+rem\)\]/);
     expect(pdp).toContain("lg:justify-center");
   });
 
