@@ -44,14 +44,14 @@ describe("design refresh — homepage structure", () => {
     ]);
   });
 
-  it("renders the hero, lineup, about, café and subscriptions in order", () => {
+  it("renders the hero, subscriptions, lineup, about and café in order", () => {
     const page = read("src/app/page.tsx");
     const order = [
       "<Hero",
+      "<SubscriptionBlock",
       "<HomeLineup",
       "<HomeAbout",
       "<CafeBlock",
-      "<SubscriptionBlock",
     ].map((marker) => {
       // Last occurrence: the no-credential fallback above renders a
       // subset of the same sections, so the full order reads from the
@@ -144,9 +144,10 @@ describe("design refresh — the quiet page", () => {
         (slide) => slide.cta.href === "/subscriptions#choose",
       ),
     ).toBe(true);
-    expect(read("src/components/home/subscription-block.tsx")).toContain(
-      "/subscriptions#\${SUBSCRIPTION_TYPE_ANCHORS[type]}",
-    );
+    expect(HOME.subscription.cta.href).toBe("/subscriptions#choose");
+    const block = read("src/components/home/subscription-block.tsx");
+    expect(block).toContain("<SubscriptionChooser");
+    expect(block).toContain('hrefBase="/subscriptions"');
   });
 });
 

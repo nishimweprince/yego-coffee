@@ -93,9 +93,6 @@ export const HOME = {
       "Choose whole bean or ground, and how often",
       "We pick the coffee, roast it, and send it",
     ],
-    choices: {
-      regular: "You choose the coffee.",
-      "roasters-choice": "Yego chooses the coffee.",
-    },
+    cta: { label: "Start a subscription", href: "/subscriptions#choose" },
   },
 } as const;

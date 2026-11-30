@@ -7197,8 +7197,8 @@ Supersedes §111.3's "controls call Shopify's contract mutations directly".
 
 Updates §108's homepage sequence, catalogue tile proportions, and use of scroll reveals.
 
-- Put the coffee shelf immediately after the hero and fold the separate statement into its introduction. Keep the shipping answer beside the shelf. Bring the filters and first row closer to the title on shop category pages.
+- Put subscriptions immediately after the hero, followed by the coffee shelf. Fold the separate statement into the shelf introduction. Keep the shipping answer beside the shelf. Bring the filters and first row closer to the title on shop category pages.
 - Use 3:4 product tiles to match the studio portraits, with the clearest bag faces leading each studio set.
 - Give the founders' portrait the largest editorial slot below the hero. Introduce the founders by name and link to the full About text. Give the café a compact address and directions section.
-- Show Regular and Roaster's Choice as compact, photo-free homepage choices, with Shopify-derived starting prices, links to the corresponding shelves, and the cancellation answer nearby. Keep the full chooser on the subscriptions page.
+- Use the full photo-led chooser for Regular and Roaster's Choice on the homepage and subscriptions page. Show Shopify-derived cadences and starting prices, link each option to its shelf, and keep the cancellation answer nearby.
 - Display homepage copy, page headings, and the standard product shelf in place. The hero, panel transitions, and scroll reveals on other features continue to use the existing motion system.
